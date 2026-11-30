@@ -1,4 +1,7 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.kpis-pf{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.svc-acts{white-space:nowrap;text-align:right}.svc-acts .btn{margin-left:4px}
+.off-list{margin-top:10px;padding:10px 12px;border:1px dashed var(--line-2);border-radius:var(--r);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.off-list .note{flex-basis:100%;margin:0}
+.off-i{display:inline-flex;gap:6px;align-items:center;padding:3px 8px;background:var(--sunk);border-radius:999px}
+.kpis-pf{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .kpis-pf .tp,.kpis-pf .tf{display:flex;flex-direction:column;gap:1px;margin-top:6px}.kpis-pf .tf{border-top:1px dashed var(--line-2);padding-top:7px;margin-top:8px}
 .kpis-pf .tl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}.kpis-pf b{font-size:19px}.kpis-pf .mut{font-size:12px}.kpis-pf .tw{font-size:12px;color:var(--muted)}
 .pf-expl{margin:12px 0 0}.expl{display:grid;grid-template-columns:minmax(140px,190px) 1fr;gap:8px 16px;margin:6px 0 0;font-size:13px}.expl dt{font-weight:600}.expl dd{margin:0;color:var(--ink-2)}
@@ -4819,7 +4822,7 @@ function factRev(){const by={},svcCats=new Set(svcList().map(v=>v.cat).filter(Bo
 
 function modelCalc(over){
   const P=k=>over&&over[k]!=null?over[k]:PV(k);
-  const S=svcList(),mk=market(),soc=socRate(),load=Math.max(0.3,Math.min(1,P('load')/100));
+  const S=svcList().filter(v=>!((st.plan&&st.plan.off)||{})[v.id]),mk=market(),soc=socRate(),load=Math.max(0.3,Math.min(1,P('load')/100));
   const work=Object.values(st.staff).filter(s=>s.status==='work'||!s.status);
   const mixIn=st.plan.mix||{},pr=st.plan.price||{};
   // цена, по которой считаем
@@ -5015,6 +5018,9 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset|
   else{const r=M.R[id],p=r?r.p:0;if(!p){toast('Сначала укажите цену услуги');schedule();return}const Rm=(+PV('target')||0)/12;if(!Rm){toast('Сначала укажите цель выручки на шаге 1');schedule();return}
     P.mix[id]=v==null?0:Math.round(v*p/Rm*10000)/100}
   st.plan=P;schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(P)}catch(err){toast(writeErr(err))}});
+XACT.mixOff=async b=>{const id=b.dataset.id,P=JSON.parse(JSON.stringify(st.plan||{}));P.off={...(P.off||{}),[id]:1};const sh=P.mix&&+P.mix[id]||0;if(P.mix)delete P.mix[id];
+  st.plan=P;schedule();toast('Услуга убрана из плана'+(sh?` — её доля ${String(sh).replace('.',',')}% освободилась, распределите её или нажмите «Привести доли к 100%»`:''));if(!st.db)return;try{await st.db.doc('plan/main').set(P)}catch(e){toast(writeErr(e))}};
+XACT.mixOn=async b=>{const id=b.dataset.id,P=JSON.parse(JSON.stringify(st.plan||{}));if(P.off)delete P.off[id];st.plan=P;schedule();toast('Услуга вернулась в план — задайте ей долю или план продаж');if(!st.db)return;try{await st.db.doc('plan/main').set(P)}catch(e){toast(writeErr(e))}};
 XACT.mixFit=async b=>{const M=modelCalc(),P=mixMat(M),ms=M.S.reduce((a,v)=>a+(+P.mix[v.id]||0),0);if(ms<0.01)return;
   if(b.dataset.id==='target'){P.target=Math.round((+PV('target')||0)*ms/100/1e6)*1e6;toast('Цель изменена на '+mln(P.target)+' — план продаж в штуках сохранён')}else toast('Доли приведены к 100%');
   for(const v of M.S)P.mix[v.id]=Math.round((+P.mix[v.id]||0)/ms*10000)/100;
@@ -5033,8 +5039,8 @@ function mdlSales(M){
     <td class="n">${inp(`data-pm="${esc(v.id)}"`,mix[v.id]!=null&&manual?String(mix[v.id]).replace('.',','):'',Math.round((M.mix[v.id]||0)*1000)/10,70)}</td>
     <td class="n">${inp(`data-pf="price.${esc(v.id)}"`,pr[v.id]?som(pr[v.id]):'',som(+v.price||0),110)}${pr[v.id]&&+v.price&&+pr[v.id]!==+v.price?`<div class="mut" style="font-size:12px">в карточке ${som(v.price)}</div>`:''}</td>
     <td class="n">${inp(`data-pq="${esc(v.id)}"`,N(pq),'0',80)}${vs}</td>
-    <td class="n">${mln(r.rev*12)}<div class="mut" style="font-size:12px">${mln(r.rev)} в мес.</div></td><td class="n">${Math.round(r.active)}</td><td class="n">${r.nw<1&&r.nw>0?r.nw.toFixed(1).replace('.',','):Math.round(r.nw)}</td></tr>`}).join('');
-  const fTot=FA.tot;
+    <td class="n">${mln(r.rev*12)}<div class="mut" style="font-size:12px">${mln(r.rev)} в мес.</div></td><td class="n">${Math.round(r.active)}</td><td class="n">${r.nw<1&&r.nw>0?r.nw.toFixed(1).replace('.',','):Math.round(r.nw)}</td>${w?`<td class="svc-acts"><button class="btn sm" data-act="mixOff" data-id="${esc(v.id)}" title="Услуга перестанет участвовать в плане. Вернуть можно в любой момент">Убрать из плана</button><button class="btn danger sm" data-act="svcDel" data-id="${esc(v.id)}" title="Удалить услугу из системы целиком: из себестоимости, плана и журнала. Нажмите дважды">Удалить</button></td>`:''}</tr>`}).join('');
+  const fTot=FA.tot,offL=svcList().filter(v=>((st.plan&&st.plan.off)||{})[v.id]);
   const H=(t,tip)=>`<th class="n" title="${esc(tip)}">${t} <span class="hint">ⓘ</span></th>`;
   const exp=[
    ['Факт','Сколько продаётся сейчас: среднее в месяц за последние месяцы, по которым есть данные'+(fMon?` (${fMon})`:'')+'. Если заполнен журнал занятий — берутся продажи из него, иначе выручка по статье услуги из выписок и кассы ÷ цена. «Нет данных» — услуга не привязана к статье выручки или за эти месяцы ничего не внесено.'],
@@ -5043,6 +5049,7 @@ function mdlSales(M){
    ['План продаж в мес.','Сколько занятий или курсов нужно продавать в месяц = выручка услуги в месяц ÷ цена. Можно вписать число вручную — система сама пересчитает долю. Под цифрой — во сколько раз план больше или меньше факта.'],
    ['Выручка в год','Цель выручки × доля услуги. Мелко — то же в месяц.'],
    ['Активных клиентов','Сколько клиентов одновременно ходят на услугу = план продаж в месяц ÷ занятий в месяц на одного клиента (из карточки услуги).'],
+   ['Убрать / Удалить','«Убрать из плана» — услуга не участвует в расчёте модели, но остаётся в системе; вернуть можно кнопкой «Вернуть» под таблицей. «Удалить» — услуга удаляется из системы целиком (себестоимость, план, журнал); нужно нажать дважды, отменить нельзя.'],
    ['Новых в мес.','Сколько новых клиентов нужно каждый месяц = активные клиенты ÷ длительность программы в месяцах. У первичного приёма каждый приём — новый клиент.'],
    ['Лидов в месяц','Сколько заявок нужно = первичных приёмов ÷ конверсия лид → приём.'],
    ['Первичных приёмов','Покупают программу ÷ конверсия приём → программа.'],
@@ -5051,8 +5058,9 @@ function mdlSales(M){
    ['CAC','Сколько стоит привлечь одного платящего клиента = бюджет маркетинга ÷ платящих клиентов.'],
    ['Выручка с клиента','Выручка в месяц ÷ платящих клиентов. ROMI — во сколько раз выручка больше бюджета на рекламу.']];
   return `<section class="panel"><div class="panel-h"><div><h2>План продаж по услугам</h2><div class="note">Меняйте долю, цену или план продаж в штуках — все остальные цифры на всех шагах пересчитаются сразу. Наведите на ⓘ в заголовке, чтобы увидеть, как считается показатель.</div></div></div>
-   <div class="tbl-wrap"><table><thead><tr><th>Услуга</th>${H('Факт в мес.',exp[0][1])}${H('Доля, %',exp[1][1])}${H('Цена',exp[2][1])}${H('План продаж в мес.',exp[3][1])}${H('Выручка в год',exp[4][1])}${H('Активных клиентов',exp[5][1])}${H('Новых в мес.',exp[6][1])}</tr></thead>
-   <tbody>${rows}<tr class="bal"><td>Итого</td><td class="n">${fTot>0.5?mln(fTot)+' в мес.':'<span class="nd">нет данных</span>'}</td><td class="n">${manual?(Math.round(ms*10)/10).toString().replace('.',',')+'%':'авто'}</td><td></td><td class="n">${Math.round(M.T.sess)}</td><td class="n">${mln(M.T.rev*12)}</td><td class="n">${Math.round(M.S.reduce((a,v)=>a+M.R[v.id].active,0))}</td><td class="n">${Math.round(M.paying)} платящих</td></tr></tbody></table></div>
+   <div class="tbl-wrap"><table><thead><tr><th>Услуга</th>${H('Факт в мес.',exp[0][1])}${H('Доля, %',exp[1][1])}${H('Цена',exp[2][1])}${H('План продаж в мес.',exp[3][1])}${H('Выручка в год',exp[4][1])}${H('Активных клиентов',exp[5][1])}${H('Новых в мес.',exp[6][1])}${w?'<th></th>':''}</tr></thead>
+   <tbody>${rows}<tr class="bal"><td>Итого</td><td class="n">${fTot>0.5?mln(fTot)+' в мес.':'<span class="nd">нет данных</span>'}</td><td class="n">${manual?(Math.round(ms*10)/10).toString().replace('.',',')+'%':'авто'}</td><td></td><td class="n">${Math.round(M.T.sess)}</td><td class="n">${mln(M.T.rev*12)}</td><td class="n">${Math.round(M.S.reduce((a,v)=>a+M.R[v.id].active,0))}</td><td class="n">${Math.round(M.paying)} платящих</td>${w?'<td></td>':''}</tr></tbody></table></div>
+   ${offL.length?`<div class="off-list"><b>Убраны из плана (${offL.length}):</b> ${offL.map(v=>`<span class="off-i">${esc(v.name)}${w?` <button class="btn sm" data-act="mixOn" data-id="${esc(v.id)}">Вернуть</button>`:''}</span>`).join('')}<div class="note">Эти услуги не участвуют в выручке, штате, рекламе и KPI. В «Себестоимости услуг» и журнале они остаются.</div></div>`:''}
    ${manual&&Math.abs(ms-100)>0.5?`<div class="banner" style="margin-top:10px"><span>Сумма долей ${(Math.round(ms*10)/10).toString().replace('.',',')}% вместо 100%. Пока это так, модель сама пропорционально сжимает или растягивает доли, и цифры не совпадут с вписанным планом.</span>${w?`<button class="btn" data-act="mixFit" data-id="share">Привести доли к 100%</button><button class="btn pri" data-act="mixFit" data-id="target">Цель = сумме плана (${mln(tgt*ms/100)})</button>`:''}</div>`:''}
    ${fTot>0.5?`<p class="note" style="margin:10px 0 0">Факт сейчас — ${mln(fTot)} в месяц (${mln(fTot*12)} в год в пересчёте), план — ${mln(M.T.rev)} в месяц: в ${(M.T.rev/fTot).toFixed(1).replace('.',',')} раза больше.</p>`:''}
    <details class="dq-more" style="margin-top:12px"><summary>Что означает каждый показатель</summary><dl class="expl">${exp.map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl></details></section>
@@ -5334,8 +5342,9 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='1.8';
+const NK_VERSION='1.9';
 const NK_CHANGES=[
+  ['1.9','30.11.2026',['План продаж: услугу можно убрать из плана (и вернуть) или удалить из системы целиком']],
   ['1.8','30.11.2026',['Финмодель: наверху план и факт по выручке, прибыли, лидам, рекламе и штату, с пояснением, из чего складывается каждая цифра','План продаж: колонка «Факт», можно менять долю, цену и план продаж в штуках — всё пересчитывается; пояснение к каждому показателю','Расчёт реферальной скидки и абонементов из данных модели','«Цель 33/33/33» и «Прибыльность услуг»: без НДС (центр его не платит), налог — как в финмодели (с оборота)']],
   ['1.7','30.11.2026',['KPI сотрудников: можно менять названия, цифры, знак ≥ / ≤ и единицы, добавлять и удалять показатели','Связанные KPI (конверсии, загрузка, цена лида) сразу пересчитывают общие показатели: лиды, приёмы, рекламу, ФОТ, прибыль, найм','Режим «План и факт»: факт по месяцам, % выполнения у каждого и рейтинг «кто как выполняет»','Фиксация месяца: план и факт сохраняются и больше не меняются']],
   ['1.6','30.11.2026',['«Прибыльность услуг»: если данных не хватает, вместо числа — «Недостаточно данных» и объяснение по каждому показателю и каждой услуге','Блок «Проверка данных»: выручка, себестоимость, прибыль — что есть, чего нет и как это влияет','План больше не подставляет полную мощность вместо плана продаж','Выручка и прибыль считаются без НДС']],
