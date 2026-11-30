@@ -1,4 +1,11 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.spl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.nd{color:var(--out);font-weight:600;font-size:12.5px}.nd-s{font-size:12px;color:var(--out);font-weight:500}
+.pill.bad{background:var(--out-soft);color:var(--out)}
+.dq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.dq h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dq ul,.dq-more ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px}
+.dq-nodata{color:var(--out)}.dq-warn{color:var(--warn)}.dq-ok{color:var(--in)}.dq-info{color:var(--ink-2)}
+.dq-more{margin-top:12px}.dq-more summary{cursor:pointer;font-weight:600;font-size:13px;margin-bottom:8px}.dq-more>ul>li{color:var(--ink)}
+.spl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .spl-grid .fld .note{font-size:12px;margin-top:2px}
 .spl-h{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
 .spl-note{color:var(--muted);font-size:12.5px;white-space:normal;min-width:220px}
@@ -4462,47 +4469,110 @@ function svcRevMonth(m){const S=svcList(),cnt={},list={};let L=0,any=false;
   let act=0;for(const e of (st._E||[]))if(e.fact&&e.sign>0&&e.date.slice(0,7)===m&&e.cat&&e.cat.group==='op'&&!['in-other','in-payret'].includes(e.cat.id))act+=Math.abs(val(e,'UZS'));
   const k=L>0.5&&act>0.5?act/L:null,rev={};for(const v of S)rev[v.id]=list[v.id]*(k??1);return{fact:true,cnt,rev,k,act,list:L}}
 XACT.prM=b=>{st.prM=b.dataset.id;schedule()};
+/* ---------- проверка данных для прибыльности услуг ---------- */
+function prChecks(C,rows,isCur,SR,sel){
+  const G=[];// общие: {ind,lvl,text}
+  const items=Object.values(st.citems||{}),itemsSum=items.reduce((a,it)=>a+(+it.amount||0),0);
+  if(st.staffDenied)G.push({ind:'Себестоимость',lvl:'nodata',text:'У вас нет доступа к зарплатам — зарплата специалистов и накладные считаются без ФОТ.'});
+  if(!items.length||itemsSum<0.5)G.push({ind:'Накладные',lvl:'nodata',text:'Во вкладке «Себестоимость услуг» не заведены прочие расходы (аренда, коммунальные, связь, юрист, материалы). Без них себестоимость занижена.'});
+  else if(!items.some(it=>/аренд/i.test(it.name||'')))G.push({ind:'Накладные',lvl:'warn',text:'Среди прочих расходов нет аренды. Если центр платит аренду, добавьте её, иначе себестоимость занижена.'});
+  if(!Object.values(st.staff||{}).some(s=>s.kind==='ovh'&&staffOn(s,isCur?(st.costScen||'now'):'now',sel)))G.push({ind:'Накладные',lvl:'warn',text:'В оргструктуре нет ни одного сотрудника с видом «накладные» (руководство, администраторы, бухгалтер, уборка). Их зарплата не попала в себестоимость.'});
+  if(C.base<0.5&&C.ovh>0.5)G.push({ind:'Накладные',lvl:'nodata',text:`Накладные ${som(C.ovh)} сум не распределены: ни у одного специалиста не указаны доли времени по услугам.`});
+  if(C.unalloc&&C.unalloc.length)G.push({ind:'Специалисты',lvl:'warn',text:`У ${C.unalloc.length} сотрудн. доли по услугам в сумме меньше 100%: ${C.unalloc.map(s=>s.name||s.pos).slice(0,6).join(', ')}. Остаток их зарплаты ушёл в накладные.`});
+  if(!isCur&&!SR.fact&&!(st._E||[]).some(e=>e.fact&&e.sign>0&&e.date.slice(0,7)===sel))G.push({ind:'Выручка',lvl:'nodata',text:'За этот месяц в системе нет ни поступлений из выписок и кассы, ни журнала занятий.'});
+  if(!isCur&&SR.fact&&SR.k==null)G.push({ind:'Выручка',lvl:'warn',text:'Журнал занятий заполнен, но в выписках нет выручки за месяц — суммы посчитаны по прайсу без скидок.'});
+  if(isCur)G.push({ind:'Выручка',lvl:'warn',text:'План считается по ценам прайса. Фактически курсы продаются со скидками (в 2026 году интенсив 1-го курса в среднем 22,4 млн при прайсе 25,5 млн), поэтому плановая выручка может быть завышена.'});
+  G.push({ind:'Прибыль',lvl:'info',text:`Выручка показана без НДС ${pcS(prVat())}. Прибыль по услугам — до рекламы, эквайринга, налога на прибыль и прочих расходов вне вкладки «Себестоимость услуг». Это не чистая прибыль центра.`});
+  // по услугам
+  for(const x of rows){const v=x.v,r=x.r,I=x.iss=[];
+    if(!x.price)I.push({ind:'Выручка',lvl:'nodata',text:'не указана цена в карточке услуги'});
+    if(isCur){if(r.volSrc==='cap'&&r.cap>=1)I.push({ind:'Выручка',lvl:'nodata',text:`нет плана продаж на месяц. Раньше система подставляла полную мощность — ${Math.floor(r.cap)} ${svcUnit(v).many}, это завышало выручку. Укажите план в карточке услуги`});
+      else if(!x.vol)I.push({ind:'Выручка',lvl:'empty',text:'нет плана продаж — услуга не участвует в расчёте'})}
+    else{if(SR.fact){if((v.fact||{})[sel]==null)I.push({ind:'Выручка',lvl:'nodata',text:'в журнале занятий за этот месяц по услуге нет записи'})}
+      else if(!v.cat)I.push({ind:'Выручка',lvl:'nodata',text:'услуга не привязана к статье выручки, а журнал занятий за месяц не заполнен'})
+      else if(!x.rev)I.push({ind:'Выручка',lvl:'empty',text:'по статье услуги нет поступлений за месяц'})}
+    const used=x.vol>0||(r.volSrc==='cap'&&r.cap>=1)||(!isCur&&x.rev>0.5);
+    if(used&&r.staff<0.5&&!st.staffDenied)I.push({ind:'Специалисты',lvl:'nodata',text:'ни у одного сотрудника нет доли времени на эту услугу — зарплата специалистов и накладные на неё не посчитаны'});
+    if(used&&(v.mat==null||v.mat===''))I.push({ind:'Материалы',lvl:'warn',text:'расход материалов не указан — считается 0'});
+    if(used&&!(+v.dur))I.push({ind:'Мощность',lvl:'warn',text:'не указана длительность — для мощности взято 45 минут'});
+    x.noRev=I.some(i=>i.ind==='Выручка'&&i.lvl==='nodata');x.noCost=I.some(i=>i.ind==='Специалисты'&&i.lvl==='nodata');x.empty=I.some(i=>i.lvl==='empty')&&!x.noRev;
+    x.ok=!x.noRev&&!x.noCost}
+  const gNoCost=G.some(g=>g.lvl==='nodata'&&g.ind!=='Выручка'),gNoRev=G.some(g=>g.lvl==='nodata'&&g.ind==='Выручка');
+  return{G,gNoCost,gNoRev}
+}
+const prVat=()=>{const p=st.plan&&st.plan.split&&st.plan.split.p;const v=p&&p.vat!=null?+p.vat:12;return isFinite(v)?v/100:0.12};
+const pcS=v=>(Math.round(v*1000)/10).toString().replace('.',',')+'%';
+
 function vProfit(){
   if(!COST_COLS.every(k=>st.loaded.has(k)))return `<div class="panel empty">Загружаю данные…</div>`;
   const cur=costMonth(),months=Array.from({length:6},(_,i)=>addMonths(mStart(TODAY),i-5,1).slice(0,7)).filter(m=>m>='2026-01');
   const sel=months.includes(st.prM)?st.prM:cur,isCur=sel===cur,scen=st.costScen||'now';
-  const C=costCalc(isCur?scen:'now',null,null,sel),S=C.S;
+  const C=costCalc(isCur?scen:'now',null,null,sel),S=C.S,vat=prVat();
   let h=`<div class="pfhead"><div class="seg" role="group" aria-label="Месяц">${months.map(m=>`<button data-act="prM" data-id="${m}" aria-pressed="${sel===m}">${MONS[+m.slice(5)-1]}${m===cur?' · план':''}</button>`).join('')}</div>
    ${isCur?`<div class="seg" role="group" aria-label="Штат"><button data-act="cScen" data-id="now" aria-pressed="${scen==='now'}">Текущий штат</button><button data-act="cScen" data-id="hire" aria-pressed="${scen==='hire'}">С наймом</button></div>`:''}</div>`;
-  if(!S.length)return h+`<section class="panel empty">Добавьте услуги во вкладке «Себестоимость услуг».</section>`;
-  // факт выручки за месяц
+  if(!S.length)return h+`<section class="panel empty">Недостаточно данных: нет ни одной услуги. Добавьте услуги во вкладке «Себестоимость услуг».</section>`;
   const SR=svcRevMonth(sel);const rev={};for(const e of (st._E||[])){if(e.fact&&e.sign>0&&e.date.slice(0,7)===sel)rev[e.cat.id]=(rev[e.cat.id]||0)+Math.abs(val(e,'UZS'))}
   const svcCats=new Set(S.map(v=>v.cat).filter(Boolean).concat(SR.fact?['in-svc','in-diag','in-course','in-tomatis','in-consult']:[]));
   const otherRev=Object.entries(rev).filter(([k])=>!svcCats.has(k)&&st.cats[k]&&st.cats[k].group==='op'&&k!=='in-payret').reduce((a,[,v])=>a+v,0);
-  const rows=S.map(v=>{const r=C.R[v.id],price=+v.price||0;
-    let vol,R0,src;
-    if(isCur){vol=r.vol;R0=price*vol;src=r.volSrc==='plan'?'план':'по мощности'}else if(SR.fact){vol=SR.cnt[v.id]||0;R0=SR.rev[v.id]||0;src='по журналу занятий'}else{R0=v.cat?(rev[v.cat]||0):0;vol=price?Math.round(R0/price):0;src='по выручке'}
-    const cost=r.fixed+(+v.mat||0)*vol,P=R0-cost;
-    return{v,r,vol,rev:R0,cost,P,pct:R0>0.5?P/R0:null,unit:vol?cost/vol:null,src,price}});
-  const T=rows.reduce((t,x)=>({rev:t.rev+x.rev,cost:t.cost+x.cost,P:t.P+x.P}),{rev:0,cost:0,P:0});
-  const loss=rows.filter(x=>x.P<-0.5),gain=rows.filter(x=>x.P>0.5);
-  h+=`<div class="kpis"><div class="kpi"><h3>Выручка ${isCur?'по плану':'факт'}</h3><div class="v">${som(T.rev)} сум</div><div class="s">${fM(sel+'-01')}${!isCur&&otherRev>0.5?' · ещё '+som(otherRev)+' не привязано к услугам':''}</div></div>
-   <div class="kpi"><h3>Полная себестоимость</h3><div class="v">${som(T.cost)} сум</div><div class="s">специалисты, накладные, материалы</div></div>
-   <div class="kpi ${T.P<-0.5?'bad':''}"><h3>${T.P<-0.5?'Убыток':'Прибыль'} по услугам</h3><div class="v ${T.P<-0.5?'neg':'pos'}">${T.P<0?'−':''}${som(Math.abs(T.P))} сум</div><div class="s">рентабельность ${T.rev>0.5?pctS(T.P/T.rev):'—'}</div></div>
-   <div class="kpi ${loss.length?'bad':''}"><h3>Прибыльных / убыточных</h3><div class="v">${gain.length} / ${loss.length}</div><div class="s">${loss.length?'убыточные: '+esc(loss.map(x=>x.v.name).join(', ')):'убыточных услуг нет'}</div></div></div>`;
-  const mx=Math.max(1,...rows.map(x=>Math.abs(x.P)));
-  h+=`<section class="panel"><div class="panel-h"><div><h2>Прибыль и убыток по услугам · ${fM(sel+'-01').toLowerCase()}</h2><div class="note">${isCur?'План: цена × план занятий (или мощность), минус полная себестоимость.':(SR.fact?`Факт: число занятий и курсов — из журнала; выручка услуги = число × цена, приведённая к фактической выручке месяца по выпискам и кассе (${SR.k?pc0(SR.k):'—'} от прайса). Расходы — по оргструктуре с учётом дат найма и увольнений.`:'Факт: выручка по статье услуги из выписок; число занятий ≈ выручка ÷ цена. Расходы — по текущей оргструктуре с учётом дат найма.')}</div></div></div>
-   <div class="profit">${rows.map(x=>`<div class="prow"><span class="pn">${esc(x.v.name)}</span><span class="pbar"><i class="${x.P<0?'neg':'pos'}" style="width:${Math.max(1,Math.abs(x.P)/mx*50)}%;${x.P<0?'right:50%':'left:50%'}"></i></span><span class="pv ${x.P<0?'neg':'pos'}">${x.P<0?'−':'+'}${som(Math.abs(x.P))}</span></div>`).join('')}</div>
-   <div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Услуга</th><th class="n">Занятий</th><th class="n">Выручка</th><th class="n">Специалисты</th><th class="n">Накладные</th><th class="n">Материалы и прямые</th><th class="n">Прибыль / убыток</th><th class="n">Рентаб.</th><th>Что нужно для безубыточности</th></tr></thead><tbody>
-   ${rows.map(x=>{const mat=(+x.v.mat||0)*x.vol+x.r.items;const be=x.r.be;let fix='';
-     if(x.P<-0.5){const parts=[];if(!x.vol)parts.push('нет плана и факта продаж — укажите план в карточке услуги');else{if(be!=null)parts.push(plur(be,svcUnit(x.v).one,svcUnit(x.v).few,svcUnit(x.v).many)+' в месяц');parts.push(`или цена от ${som(Math.ceil(x.cost/x.vol/1000)*1000)}`)}if(!x.price)parts.push('укажите цену');fix=parts.join(' ')||'—'}else if(x.P>0.5&&x.r.staff<0.5&&x.r.ovh<0.5)fix='<span class="mut">себестоимость не посчитана: ни у кого из сотрудников нет доли времени на эту услугу</span>';else fix=x.P>0.5?'<span class="mut">в плюсе</span>':'—';
-     return `<tr class="click" data-act="svcEdit" data-id="${esc(x.v.id)}" tabindex="0"><td style="white-space:normal"><b>${esc(x.v.name)}</b><div class="mut" style="font-size:12px">${x.src}${x.price?' · '+som(x.price)+' за '+svcUnit(x.v).acc:''}</div></td><td class="n">${x.vol||0}</td><td class="n">${som(x.rev)}</td><td class="n">${som(x.r.staff)}</td><td class="n">${som(x.r.ovh)}</td><td class="n">${som(mat)}</td><td class="n ${x.P<-0.5?'neg':x.P>0.5?'pos':''}"><b>${x.P<0?'−':''}${som(Math.abs(x.P))}</b></td><td class="n">${x.pct!=null?pctS(x.pct):'—'}</td><td style="white-space:normal;min-width:180px">${fix}</td></tr>`}).join('')}
-   <tr class="bal"><td>Итого</td><td></td><td class="n">${som(T.rev)}</td><td class="n">${som(rows.reduce((a,x)=>a+x.r.staff,0))}</td><td class="n">${som(rows.reduce((a,x)=>a+x.r.ovh,0))}</td><td class="n">${som(rows.reduce((a,x)=>a+(+x.v.mat||0)*x.vol+x.r.items,0))}</td><td class="n ${T.P<-0.5?'neg':''}">${T.P<0?'−':''}${som(Math.abs(T.P))}</td><td class="n">${T.rev>0.5?pctS(T.P/T.rev):'—'}</td><td></td></tr></tbody></table></div>
-   ${C.base<0.5&&C.ovh>0.5?`<p class="note" style="margin:10px 0 0;color:var(--warn)">Накладные ${som(C.ovh)} сум не распределены: у специалистов не указаны доли по услугам.</p>`:''}</section>`;
-  // тренд за полгода (факт)
+  const rows=S.map(v=>{const r=C.R[v.id],price=+v.price||0;let vol,R0,src;
+    if(isCur){vol=r.volSrc==='plan'?r.vol:0;R0=price*vol;src=r.volSrc==='plan'?'план':'плана нет'}
+    else if(SR.fact){vol=SR.cnt[v.id]||0;R0=SR.rev[v.id]||0;src='по журналу занятий'}
+    else{R0=v.cat?(rev[v.cat]||0):0;vol=price?Math.round(R0/price):0;src='по выручке'}
+    const net=R0/(1+vat),mat=(+v.mat||0)*vol+r.items,cost=r.staff+r.ovh+mat,P=net-cost;
+    return{v,r,vol,rev:R0,net,mat,cost,P,pct:net>0.5?P/net:null,src,price}});
+  const K=prChecks(C,rows,isCur,SR,sel);
+  const act=rows.filter(x=>!x.empty||x.cost>0.5),bad=act.filter(x=>!x.ok),good=act.filter(x=>x.ok);
+  const sum=(L,k)=>L.reduce((a,x)=>a+x[k],0);
+  const revOK=!K.gNoRev&&!act.some(x=>x.noRev),costOK=!K.gNoCost&&!act.some(x=>x.noCost),allOK=revOK&&costOK;
+  const ND='<span class="nd">Недостаточно данных</span>';
+  const why=(ind)=>{const L=[...K.G.filter(g=>g.lvl==='nodata'&&(ind==='all'||g.ind===ind||(ind==='cost'&&g.ind!=='Выручка'))).map(g=>g.text),
+     ...act.filter(x=>ind==='Выручка'?x.noRev:ind==='cost'?x.noCost:!x.ok).map(x=>x.v.name)];return L};
+  const nRev=why('Выручка'),nCost=why('cost');
+  const loss=good.filter(x=>x.P<-0.5),gain=good.filter(x=>x.P>0.5);
+  h+=`<div class="kpis">
+   <div class="kpi ${revOK?'':'bad'}"><h3>Выручка ${isCur?'по плану':'факт'}, без НДС</h3><div class="v">${revOK?som(sum(act,'net'))+' сум':ND}</div><div class="s">${revOK?`${fM(sel+'-01')} · с НДС ${som(sum(act,'rev'))}${!isCur&&otherRev>0.5?' · ещё '+som(otherRev)+' не привязано к услугам':''}`:`нет данных по ${plur(act.filter(x=>x.noRev).length,'услуге','услугам','услугам')}${K.gNoRev?' и за месяц':''} — список ниже`}</div></div>
+   <div class="kpi ${costOK?'':'bad'}"><h3>Полная себестоимость</h3><div class="v">${costOK?som(sum(act,'cost'))+' сум':ND}</div><div class="s">${costOK?'специалисты, накладные, материалы':'не хватает данных по зарплатам или расходам — список ниже'}</div></div>
+   <div class="kpi ${allOK&&sum(act,'P')<-0.5?'bad':allOK?'':'bad'}"><h3>Прибыль по услугам</h3><div class="v ${allOK?(sum(act,'P')<0?'neg':'pos'):''}">${allOK?(sum(act,'P')<0?'−':'')+som(Math.abs(sum(act,'P')))+' сум':ND}</div><div class="s">${allOK?'рентабельность '+(sum(act,'net')>0.5?pctS(sum(act,'P')/sum(act,'net')):'—'):'нельзя посчитать, пока не хватает выручки или себестоимости'}</div></div>
+   <div class="kpi ${loss.length||bad.length?'bad':''}"><h3>Прибыльных / убыточных</h3><div class="v">${gain.length} / ${loss.length}${bad.length?` <small class="nd-s">· ${bad.length} без данных</small>`:''}</div><div class="s">${loss.length?'убыточные: '+esc(loss.map(x=>x.v.name).join(', ')):'среди посчитанных убыточных нет'}${bad.length?' · по '+bad.length+' услугам вывод сделать нельзя':''}</div></div></div>`;
+  // проверка данных
+  const li=(t,l)=>`<li class="dq-${l}">${t}</li>`;
+  const svcIss=act.concat(rows.filter(x=>x.empty&&x.cost<0.5)).filter(x=>x.iss.length);
+  h+=`<section class="panel"><div class="panel-h"><div><h2>Проверка данных ${allOK?'<span class="pill">расчёт полный</span>':'<span class="pill bad">недостаточно данных</span>'}</h2><div class="note">Что система знает, чего не хватает и как это влияет на каждый показатель. Красное — показатель не считается, жёлтое — считается, но с допущением.</div></div></div>
+   <div class="dq">
+    <div><h3>Выручка</h3><ul>${revOK?li('Данных достаточно.','ok'):''}${K.G.filter(g=>g.ind==='Выручка').map(g=>li(g.text,g.lvl)).join('')}${act.filter(x=>x.noRev).map(x=>li(`<b>${esc(x.v.name)}</b>: ${x.iss.filter(i=>i.ind==='Выручка').map(i=>i.text).join('; ')}`,'nodata')).join('')}</ul></div>
+    <div><h3>Себестоимость</h3><ul>${costOK?li('Данных достаточно.','ok'):''}${K.G.filter(g=>g.ind!=='Выручка'&&g.ind!=='Прибыль').map(g=>li(`<b>${g.ind}:</b> ${g.text}`,g.lvl)).join('')}${act.filter(x=>x.noCost).map(x=>li(`<b>${esc(x.v.name)}</b>: ${x.iss.filter(i=>i.ind==='Специалисты').map(i=>i.text).join('; ')}`,'nodata')).join('')}</ul></div>
+    <div><h3>Прибыль</h3><ul>${li(allOK?'Считается: выручка без НДС минус полная себестоимость.':'Не считается, пока не закрыты красные пункты по выручке и себестоимости.',allOK?'ok':'nodata')}${K.G.filter(g=>g.ind==='Прибыль').map(g=>li(g.text,g.lvl)).join('')}</ul></div>
+   </div>
+   ${svcIss.length?`<details class="dq-more"><summary>Замечания по каждой услуге (${svcIss.length})</summary><ul>${svcIss.map(x=>`<li><b>${esc(x.v.name)}</b><ul>${x.iss.map(i=>li(`${i.ind}: ${i.text}`,i.lvl==='empty'?'warn':i.lvl)).join('')}</ul></li>`).join('')}</ul></details>`:''}
+   ${!allOK&&good.length?`<p class="note" style="margin:12px 0 0">Посчитано только по ${plur(good.length,'услуге','услугам','услугам')} с полными данными: выручка без НДС ${som(sum(good,'net'))}, себестоимость ${som(sum(good,'cost'))}, прибыль ${sum(good,'P')<0?'−':''}${som(Math.abs(sum(good,'P')))}. Это не итог по центру.</p>`:''}</section>`;
+  const mx=Math.max(1,...good.map(x=>Math.abs(x.P)));
+  const cell=(ok,v)=>ok?som(v):'<span class="nd">нет данных</span>';
+  h+=`<section class="panel"><div class="panel-h"><div><h2>Прибыль и убыток по услугам · ${fM(sel+'-01').toLowerCase()}</h2><div class="note">${isCur?'План: цена × план продаж из карточки услуги, без НДС, минус полная себестоимость. Если плана нет — «нет данных», мощность больше не подставляется.':(SR.fact?`Факт: число занятий и курсов — из журнала; выручка = число × цена, приведённая к фактической выручке месяца (${SR.k?pc0(SR.k):'—'} от прайса), без НДС.`:'Факт: выручка по статье услуги из выписок, без НДС; число занятий ≈ выручка ÷ цена.')}</div></div></div>
+   <div class="profit">${rows.map(x=>x.ok&&!(x.empty&&x.cost<0.5)?`<div class="prow"><span class="pn">${esc(x.v.name)}</span><span class="pbar"><i class="${x.P<0?'neg':'pos'}" style="width:${Math.max(1,Math.abs(x.P)/mx*50)}%;${x.P<0?'right:50%':'left:50%'}"></i></span><span class="pv ${x.P<0?'neg':'pos'}">${x.P<0?'−':'+'}${som(Math.abs(x.P))}</span></div>`:`<div class="prow"><span class="pn">${esc(x.v.name)}</span><span class="pbar"></span><span class="pv nd">${x.empty&&x.ok?'нет продаж':'недостаточно данных'}</span></div>`).join('')}</div>
+   <div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Услуга</th><th class="n">${isCur?'План':'Занятий'}</th><th class="n">Выручка без НДС</th><th class="n">Специалисты</th><th class="n">Накладные</th><th class="n">Материалы и прямые</th><th class="n">Прибыль / убыток</th><th class="n">Рентаб.</th><th>Что нужно</th></tr></thead><tbody>
+   ${rows.map(x=>{const be=x.r.be;let fix='';
+     if(!x.ok)fix=`<span class="nd">${esc(x.iss.filter(i=>i.lvl==='nodata').map(i=>i.ind+': '+i.text).join('; '))}</span>`;
+     else if(x.empty)fix='<span class="mut">нет продаж в этом месяце</span>';
+     else if(x.P<-0.5){const parts=[];if(be!=null)parts.push(plur(be,svcUnit(x.v).one,svcUnit(x.v).few,svcUnit(x.v).many)+' в месяц');parts.push(`или цена от ${som(Math.ceil(x.cost*(1+vat)/x.vol/1000)*1000)} с НДС`);fix=parts.join(' ')}
+     else fix='<span class="mut">в плюсе</span>';
+     const warn=x.iss.filter(i=>i.lvl==='warn');
+     return `<tr class="click" data-act="svcEdit" data-id="${esc(x.v.id)}" tabindex="0"><td style="white-space:normal"><b>${esc(x.v.name)}</b><div class="mut" style="font-size:12px">${x.src}${x.price?' · '+som(x.price)+' за '+svcUnit(x.v).acc:' · цены нет'}${warn.length?' · <span style="color:var(--warn)">'+esc(warn.map(i=>i.text).join('; '))+'</span>':''}</div></td>
+      <td class="n">${x.noRev?'<span class="nd">—</span>':x.vol||0}</td><td class="n">${cell(!x.noRev,x.net)}</td><td class="n">${cell(!x.noCost,x.r.staff)}</td><td class="n">${cell(!x.noCost&&!K.gNoCost,x.r.ovh)}</td><td class="n">${som(x.mat)}</td>
+      <td class="n ${x.ok&&x.P<-0.5?'neg':x.ok&&x.P>0.5?'pos':''}"><b>${x.ok?(x.P<0?'−':'')+som(Math.abs(x.P)):'<span class="nd">нет данных</span>'}</b></td><td class="n">${x.ok&&x.pct!=null?pctS(x.pct):'—'}</td><td style="white-space:normal;min-width:220px">${fix}</td></tr>`}).join('')}
+   <tr class="bal"><td>Итого</td><td></td><td class="n">${revOK?som(sum(act,'net')):'<span class="nd">нет данных</span>'}</td><td class="n">${costOK?som(rows.reduce((a,x)=>a+x.r.staff,0)):'<span class="nd">нет данных</span>'}</td><td class="n">${costOK?som(rows.reduce((a,x)=>a+x.r.ovh,0)):'<span class="nd">нет данных</span>'}</td><td class="n">${som(sum(rows,'mat'))}</td><td class="n">${allOK?(sum(act,'P')<0?'−':'')+som(Math.abs(sum(act,'P'))):'<span class="nd">нет данных</span>'}</td><td class="n">${allOK&&sum(act,'net')>0.5?pctS(sum(act,'P')/sum(act,'net')):'—'}</td><td></td></tr></tbody></table></div></section>`;
+  // динамика за полгода (факт) — только месяцы с данными
   const hasRev=m=>svcRevMonth(m).fact||(st._E||[]).some(e=>e.fact&&e.sign>0&&e.date.slice(0,7)===m&&S.some(v=>v.cat===e.cat.id));
   const past=months.filter(m=>m<cur&&hasRev(m));
-  if(past.length){const CMs=past.map(m=>[costCalc('now',null,null,m),svcRevMonth(m)]);const tr=S.map(v=>{const cells=CMs.map(([Cm,X],j)=>{const r=Cm.R[v.id];let rv=0,vol=0;if(X.fact){rv=X.rev[v.id]||0;vol=X.cnt[v.id]||0}else{for(const e of (st._E||[]))if(e.fact&&e.sign>0&&e.cat.id===v.cat&&e.date.slice(0,7)===past[j])rv+=Math.abs(val(e,'UZS'));vol=+v.price?Math.round(rv/v.price):0}return rv-(r.fixed+(+v.mat||0)*vol)});return{v,cells}});
-    h+=`<section class="panel"><div class="panel-h"><div><h2>Динамика по месяцам, факт</h2><div class="note">Прибыль минус убыток по каждой услуге, сум. Расходы — по текущей оргструктуре и прочим расходам.</div></div></div><div class="tbl-wrap"><table class="cal"><thead><tr><th>Услуга</th>${past.map(m=>`<th class="n">${MONS[+m.slice(5)-1]}</th>`).join('')}<th class="n">Итого</th></tr></thead><tbody>
-     ${tr.map(x=>{const t=x.cells.reduce((a,b)=>a+b,0);return `<tr><td>${esc(x.v.name)}</td>${x.cells.map(c=>`<td class="n ${c<-0.5?'neg':''}">${c<0?'−':''}${som(Math.abs(c))}</td>`).join('')}<td class="n ${t<-0.5?'neg':''}"><b>${t<0?'−':''}${som(Math.abs(t))}</b></td></tr>`}).join('')}</tbody></table></div></section>`}
+  if(past.length){const CMs=past.map(m=>[costCalc('now',null,null,m),svcRevMonth(m)]);
+    const tr=S.map(v=>{const cells=CMs.map(([Cm,X],j)=>{const r=Cm.R[v.id];let rv=0,vol=0,ok=true;
+        if(X.fact){if((v.fact||{})[past[j]]==null)ok=false;rv=X.rev[v.id]||0;vol=X.cnt[v.id]||0}
+        else{if(!v.cat)ok=false;for(const e of (st._E||[]))if(e.fact&&e.sign>0&&e.cat.id===v.cat&&e.date.slice(0,7)===past[j])rv+=Math.abs(val(e,'UZS'));vol=+v.price?Math.round(rv/v.price):0}
+        if((vol>0||rv>0.5)&&r.staff<0.5)ok=false;
+        return ok?rv/(1+vat)-(r.staff+r.ovh+r.items+(+v.mat||0)*vol):null});return{v,cells}});
+    h+=`<section class="panel"><div class="panel-h"><div><h2>Динамика по месяцам, факт</h2><div class="note">Прибыль минус убыток по каждой услуге без НДС, сум. «нет данных» — услуга не привязана к выручке, нет записи в журнале или нет специалистов с долей времени.</div></div></div><div class="tbl-wrap"><table class="cal"><thead><tr><th>Услуга</th>${past.map(m=>`<th class="n">${MONS[+m.slice(5)-1]}</th>`).join('')}<th class="n">Итого</th></tr></thead><tbody>
+     ${tr.map(x=>{const nd=x.cells.some(c=>c==null),t=x.cells.reduce((a,b)=>a+(b||0),0);return `<tr><td>${esc(x.v.name)}</td>${x.cells.map(c=>c==null?'<td class="n"><span class="nd">нет данных</span></td>':`<td class="n ${c<-0.5?'neg':''}">${c<0?'−':''}${som(Math.abs(c))}</td>`).join('')}<td class="n ${!nd&&t<-0.5?'neg':''}"><b>${nd?'<span class="nd">нет данных</span>':(t<0?'−':'')+som(Math.abs(t))}</b></td></tr>`}).join('')}</tbody></table></div></section>`}
   return h;
 }
-
 
 
 /* =================== Цель 33/33/33: доли, безубыточность, воронка, штат =================== */
@@ -5036,8 +5106,9 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='1.5';
+const NK_VERSION='1.6';
 const NK_CHANGES=[
+  ['1.6','30.11.2026',['«Прибыльность услуг»: если данных не хватает, вместо числа — «Недостаточно данных» и объяснение по каждому показателю и каждой услуге','Блок «Проверка данных»: выручка, себестоимость, прибыль — что есть, чего нет и как это влияет','План больше не подставляет полную мощность вместо плана продаж','Выручка и прибыль считаются без НДС']],
   ['1.5','30.11.2026',['Новая вкладка «Цель 33/33/33» в блоке «HR и эффективность»: доли учредителям, ФОТ и расходам от выручки без НДС','Точка безубыточности по утверждённым и ожидаемым окладам','Воронка: лиды, консультации, курсы и выручка при цели и при вашем сценарии','Сколько нужно специалистов (норма 12 занятий в день) и админов','ФОТ по штатке с утверждёнными и ожидаемыми окладами, факт 2026 по месяцам']],
   ['1.4','26.11.2026',['Кнопка «Всё в Excel» в заголовке каждой вкладки: все таблицы и показатели одним файлом','Итоги в таблицах — формулами СУММ','Финмодель в Excel целиком на формулах: меняете цель, конверсию, оклады — пересчитываются продажи, маркетинг, ФОТ, P&L и цены','Лист «Штат и ФОТ» с галочками 1/0 и формулами']],
   ['1.3','26.11.2026',['Номер версии внизу меню и окно «Что нового»','Система сама сообщает, когда на сайте появилась новая версия']],
