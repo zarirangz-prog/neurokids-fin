@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.kpiv{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.kpis-pf{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.kpis-pf .tp,.kpis-pf .tf{display:flex;flex-direction:column;gap:1px;margin-top:6px}.kpis-pf .tf{border-top:1px dashed var(--line-2);padding-top:7px;margin-top:8px}
+.kpis-pf .tl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}.kpis-pf b{font-size:19px}.kpis-pf .mut{font-size:12px}.kpis-pf .tw{font-size:12px;color:var(--muted)}
+.pf-expl{margin:12px 0 0}.expl{display:grid;grid-template-columns:minmax(140px,190px) 1fr;gap:8px 16px;margin:6px 0 0;font-size:13px}.expl dt{font-weight:600}.expl dd{margin:0;color:var(--ink-2)}
+.hint{color:var(--muted);font-size:11px;cursor:help}
+.kpiv{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
 .kpiv .kpit{width:100%;border-collapse:collapse}.kpiv .kpit th{font-size:11.5px;color:var(--muted);font-weight:500;text-align:left;padding:2px 4px 6px}.kpiv .kpit th.n{text-align:right}
 .kpiv .kpit td{padding:5px 4px;vertical-align:top}
 .kpi-in{width:100%;font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:inherit;min-width:0}
@@ -4490,7 +4495,7 @@ function prChecks(C,rows,isCur,SR,sel){
   if(!isCur&&!SR.fact&&!(st._E||[]).some(e=>e.fact&&e.sign>0&&e.date.slice(0,7)===sel))G.push({ind:'Выручка',lvl:'nodata',text:'За этот месяц в системе нет ни поступлений из выписок и кассы, ни журнала занятий.'});
   if(!isCur&&SR.fact&&SR.k==null)G.push({ind:'Выручка',lvl:'warn',text:'Журнал занятий заполнен, но в выписках нет выручки за месяц — суммы посчитаны по прайсу без скидок.'});
   if(isCur)G.push({ind:'Выручка',lvl:'warn',text:'План считается по ценам прайса. Фактически курсы продаются со скидками (в 2026 году интенсив 1-го курса в среднем 22,4 млн при прайсе 25,5 млн), поэтому плановая выручка может быть завышена.'});
-  G.push({ind:'Прибыль',lvl:'info',text:`Выручка показана без НДС ${pcS(prVat())}. Прибыль по услугам — до рекламы, эквайринга, налога на прибыль и прочих расходов вне вкладки «Себестоимость услуг». Это не чистая прибыль центра.`});
+  G.push({ind:'Прибыль',lvl:'info',text:`${prVat()>0?'Выручка показана без НДС '+pcS(prVat())+'.':'НДС центр не платит — выручка берётся целиком.'} Прибыль по услугам — до рекламы, эквайринга, налога на прибыль и прочих расходов вне вкладки «Себестоимость услуг». Это не чистая прибыль центра.`});
   // по услугам
   for(const x of rows){const v=x.v,r=x.r,I=x.iss=[];
     if(!x.price)I.push({ind:'Выручка',lvl:'nodata',text:'не указана цена в карточке услуги'});
@@ -4508,7 +4513,7 @@ function prChecks(C,rows,isCur,SR,sel){
   const gNoCost=G.some(g=>g.lvl==='nodata'&&g.ind!=='Выручка'),gNoRev=G.some(g=>g.lvl==='nodata'&&g.ind==='Выручка');
   return{G,gNoCost,gNoRev}
 }
-const prVat=()=>{const p=st.plan&&st.plan.split&&st.plan.split.p;const v=p&&p.vat!=null?+p.vat:12;return isFinite(v)?v/100:0.12};
+const prVat=()=>{const p=st.plan&&st.plan.split&&st.plan.split.p;const v=p&&p.vat!=null?+p.vat:(+PV('vat')||0);return isFinite(v)?v/100:0};
 const pcS=v=>(Math.round(v*1000)/10).toString().replace('.',',')+'%';
 
 function vProfit(){
@@ -4538,7 +4543,7 @@ function vProfit(){
   const nRev=why('Выручка'),nCost=why('cost');
   const loss=good.filter(x=>x.P<-0.5),gain=good.filter(x=>x.P>0.5);
   h+=`<div class="kpis">
-   <div class="kpi ${revOK?'':'bad'}"><h3>Выручка ${isCur?'по плану':'факт'}, без НДС</h3><div class="v">${revOK?som(sum(act,'net'))+' сум':ND}</div><div class="s">${revOK?`${fM(sel+'-01')} · с НДС ${som(sum(act,'rev'))}${!isCur&&otherRev>0.5?' · ещё '+som(otherRev)+' не привязано к услугам':''}`:`нет данных по ${plur(act.filter(x=>x.noRev).length,'услуге','услугам','услугам')}${K.gNoRev?' и за месяц':''} — список ниже`}</div></div>
+   <div class="kpi ${revOK?'':'bad'}"><h3>Выручка ${isCur?'по плану':'факт'}${prVat()>0?', без НДС':''}</h3><div class="v">${revOK?som(sum(act,'net'))+' сум':ND}</div><div class="s">${revOK?`${fM(sel+'-01')} · с НДС ${som(sum(act,'rev'))}${!isCur&&otherRev>0.5?' · ещё '+som(otherRev)+' не привязано к услугам':''}`:`нет данных по ${plur(act.filter(x=>x.noRev).length,'услуге','услугам','услугам')}${K.gNoRev?' и за месяц':''} — список ниже`}</div></div>
    <div class="kpi ${costOK?'':'bad'}"><h3>Полная себестоимость</h3><div class="v">${costOK?som(sum(act,'cost'))+' сум':ND}</div><div class="s">${costOK?'специалисты, накладные, материалы':'не хватает данных по зарплатам или расходам — список ниже'}</div></div>
    <div class="kpi ${allOK&&sum(act,'P')<-0.5?'bad':allOK?'':'bad'}"><h3>Прибыль по услугам</h3><div class="v ${allOK?(sum(act,'P')<0?'neg':'pos'):''}">${allOK?(sum(act,'P')<0?'−':'')+som(Math.abs(sum(act,'P')))+' сум':ND}</div><div class="s">${allOK?'рентабельность '+(sum(act,'net')>0.5?pctS(sum(act,'P')/sum(act,'net')):'—'):'нельзя посчитать, пока не хватает выручки или себестоимости'}</div></div>
    <div class="kpi ${loss.length||bad.length?'bad':''}"><h3>Прибыльных / убыточных</h3><div class="v">${gain.length} / ${loss.length}${bad.length?` <small class="nd-s">· ${bad.length} без данных</small>`:''}</div><div class="s">${loss.length?'убыточные: '+esc(loss.map(x=>x.v.name).join(', ')):'среди посчитанных убыточных нет'}${bad.length?' · по '+bad.length+' услугам вывод сделать нельзя':''}</div></div></div>`;
@@ -4557,7 +4562,7 @@ function vProfit(){
   const cell=(ok,v)=>ok?som(v):'<span class="nd">нет данных</span>';
   h+=`<section class="panel"><div class="panel-h"><div><h2>Прибыль и убыток по услугам · ${fM(sel+'-01').toLowerCase()}</h2><div class="note">${isCur?'План: цена × план продаж из карточки услуги, без НДС, минус полная себестоимость. Если плана нет — «нет данных», мощность больше не подставляется.':(SR.fact?`Факт: число занятий и курсов — из журнала; выручка = число × цена, приведённая к фактической выручке месяца (${SR.k?pc0(SR.k):'—'} от прайса), без НДС.`:'Факт: выручка по статье услуги из выписок, без НДС; число занятий ≈ выручка ÷ цена.')}</div></div></div>
    <div class="profit">${rows.map(x=>x.ok&&!(x.empty&&x.cost<0.5)?`<div class="prow"><span class="pn">${esc(x.v.name)}</span><span class="pbar"><i class="${x.P<0?'neg':'pos'}" style="width:${Math.max(1,Math.abs(x.P)/mx*50)}%;${x.P<0?'right:50%':'left:50%'}"></i></span><span class="pv ${x.P<0?'neg':'pos'}">${x.P<0?'−':'+'}${som(Math.abs(x.P))}</span></div>`:`<div class="prow"><span class="pn">${esc(x.v.name)}</span><span class="pbar"></span><span class="pv nd">${x.empty&&x.ok?'нет продаж':'недостаточно данных'}</span></div>`).join('')}</div>
-   <div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Услуга</th><th class="n">${isCur?'План':'Занятий'}</th><th class="n">Выручка без НДС</th><th class="n">Специалисты</th><th class="n">Накладные</th><th class="n">Материалы и прямые</th><th class="n">Прибыль / убыток</th><th class="n">Рентаб.</th><th>Что нужно</th></tr></thead><tbody>
+   <div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Услуга</th><th class="n">${isCur?'План':'Занятий'}</th><th class="n">Выручка${prVat()>0?' без НДС':''}</th><th class="n">Специалисты</th><th class="n">Накладные</th><th class="n">Материалы и прямые</th><th class="n">Прибыль / убыток</th><th class="n">Рентаб.</th><th>Что нужно</th></tr></thead><tbody>
    ${rows.map(x=>{const be=x.r.be;let fix='';
      if(!x.ok)fix=`<span class="nd">${esc(x.iss.filter(i=>i.lvl==='nodata').map(i=>i.ind+': '+i.text).join('; '))}</span>`;
      else if(x.empty)fix='<span class="mut">нет продаж в этом месяце</span>';
@@ -4584,7 +4589,7 @@ function vProfit(){
 
 
 /* =================== Цель 33/33/33: доли, безубыточность, воронка, штат =================== */
-const SPL_DEF={target:5e9,vat:12,ptax:15,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
+const SPL_DEF={target:5e9,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
   pC:450000,pD:750000,p1:20467790,p2:11696760,oth:2,c0:15,cD:83,c1:30,r2:53,r3:25,cpl:2.5,s1:80.64,s2:39.32,norm:12,days:22,load:100,adm:450,rec:1,
   xD:300000,m1:128100,m2:60800,acq:1.2,f1:45144000,f2:2500000,f3:650000,f4:400000,f5:7000000,f6:1500000,f7:6192373,scen:100,factFot:1444000000,factFotM:10};
 // ФИО, должность, утверждённый оклад, ожидаемый оклад, соцналог, роль (spec / adm / other)
@@ -4612,11 +4617,12 @@ const SPL_STAFF=[
 // выручка 2026 из 1С (с НДС), если в системе ещё нет фактических операций
 const SPL_REV26={'2026-01':410050000,'2026-02':460626000,'2026-03':294285000,'2026-04':328220000,'2026-05':308046000,'2026-06':304447500,'2026-07':241834000,'2026-08':235359000,'2026-09':125619000,'2026-10':159150000};
 const SPL=()=>(st.plan&&st.plan.split)||{};
-const SV=k=>{const v=SPL().p&&SPL().p[k];return v==null||v===''?SPL_DEF[k]:+v};
+const SV=k=>{const v=SPL().p&&SPL().p[k];if(v!=null&&v!=='')return +v;if(k==='vat'||k==='tax')return +PV(k)||0;return SPL_DEF[k]};
+const splTurn=()=>PV('taxMode')==='turn';
 const splStaff=()=>SPL_STAFF.map((r,i)=>{const o=(SPL().staff||{})[i]||{};return{i,name:r[0],pos:r[1],a:o.a!=null?+o.a:r[2],e:o.e!=null?+o.e:r[3],soc:r[4],role:r[5],on:o.on!=null?!!+o.on:true}});
 
 function splCalc(){
-  const P=SV,pc=k=>P(k)/100,vat=pc('vat'),ptax=pc('ptax'),acq=pc('acq'),c0=Math.max(0.001,pc('c0'));
+  const P=SV,pc=k=>P(k)/100,vat=pc('vat'),turn=splTurn(),trate=pc('tax'),ptax=turn?0:trate,acq=pc('acq'),c0=Math.max(0.001,pc('c0'));
   const staff=splStaff(),socR=pc('soc');
   const fa=staff.reduce((s,x)=>s+(x.on?x.a*(1+(x.soc?socR:0)):0),0),fe=staff.reduce((s,x)=>s+(x.on?x.e*(1+(x.soc?socR:0)):0),0);
   const specNow=staff.filter(x=>x.on&&x.role==='spec').length,admNow=staff.filter(x=>x.on&&x.role==='adm').length;
@@ -4625,15 +4631,15 @@ function splCalc(){
   const rpc=(P('pC')+pc('cD')*P('pD')+pc('c1')*P('p1')+rep*P('p2'))/Math.max(0.01,1-pc('oth'));
   const varPC=1/c0*P('cpl')*P('usdAd')+pc('cD')*P('xD')+pc('c1')*P('m1')+rep*P('m2');
   const cap=P('norm')*P('days')*pc('load');
-  const fun=C=>{const leads=C/c0,n1=C*pc('c1'),n2=n1*pc('r2')*(1+pc('r3')),rev=C*rpc,vr=C*varPC+rev*acq,pbt=rev/(1+vat)-vr-fa-fix,sess=n1*P('s1')+n2*P('s2');
+  const fun=C=>{const leads=C/c0,n1=C*pc('c1'),n2=n1*pc('r2')*(1+pc('r3')),rev=C*rpc,vr=C*varPC+rev*acq,pbt=rev/(1+vat)*(1-(turn?trate:0))-vr-fa-fix,sess=n1*P('s1')+n2*P('s2');
     return{C,leads,mk:leads*P('cpl')*P('usdAd'),n1,n2,rev,vr,pbt,np:pbt>0?pbt*(1-ptax):pbt,sess,spec:cap>0?Math.ceil(sess/cap-1e-9):0,adm:Math.ceil(leads/Math.max(1,P('adm'))-1e-9)+P('rec')}};
   const revM=P('target')/12,vatM=revM*vat/(1+vat),netM=revM-vatM;
   const T=fun(rpc>0?revM/rpc:0),S=fun(P('scen'));
-  const F=netM*pc('shF'),ptF=F*ptax,npF=F-ptF,div=npF*(1-pc('dtax')),W=netM*pc('shW'),O=netM*pc('shO'),oEq=P('eq')*P('usd')/12;
-  const vs=vat/(1+vat)+acq+(rpc>0?varPC/rpc:0);
+  const tT=turn?netM*trate:0,F=netM*pc('shF'),ptF=F*ptax,npF=F-ptF,div=npF*(1-pc('dtax')),W=netM*pc('shW'),O=netM*pc('shO'),oEq=P('eq')*P('usd')/12;
+  const vs=vat/(1+vat)+(turn?trate/(1+vat):0)+acq+(rpc>0?varPC/rpc:0);
   const be=x=>vs<1?(x+fix)/(1-vs):null;
   const needY=P('inv')*P('usd')/Math.max(1,P('pay'));
-  return{P,staff,fa,fe,specNow,admNow,fix,rpc,varPC,cap,T,S,revM,vatM,netM,F,ptF,npF,div,alt:F/(1-ptax),altSh:pc('shF')/(1-ptax),W,O,oEq,oLeft:O-fix-T.vr-oEq,
+  return{P,staff,fa,fe,specNow,admNow,fix,rpc,varPC,cap,T,S,revM,vatM,netM,F,ptF,npF,div,alt:F/(1-ptax),altSh:pc('shF')/(1-ptax),W,O,oEq,oLeft:O-fix-T.vr-oEq-tT,tT,turn,
     needA:fa/Math.max(0.01,pc('shW'))*(1+vat),needE:fe/Math.max(0.01,pc('shW'))*(1+vat),vs,beA:be(fa),beE:be(fe),needY,payYears:div>0?P('inv')*P('usd')/(div*12):null};
 }
 
@@ -4653,7 +4659,7 @@ function vSplit(){
   const SEC=[['thirds','Доли 33/33/33'],['be','Безубыточность'],['funnel','Воронка и штат'],['fot','ФОТ по штатке'],['fact','Факт 2026'],['inputs','Вводные']];
 
   let h=`<div class="kpis">
-   <div class="kpi"><h3>Чистая прибыль учредителям</h3><div class="v">${mln(R.npF)}</div><div class="s">в месяц при цели ${mln(P('target'))} · ${mln(R.npF*12)} в год</div></div>
+   <div class="kpi"><h3>Учредителям в месяц</h3><div class="v">${mln(R.npF)}</div><div class="s">в месяц при цели ${mln(P('target'))} · ${mln(R.npF*12)} в год</div></div>
    <div class="kpi ${R.beA>R.revM?'bad':''}"><h3>Точка безубыточности</h3><div class="v">${mln(R.beA)}</div><div class="s">выручка в месяц при текущих окладах · ${N1(R.beA/R.rpc)} консультаций</div></div>
    <div class="kpi ${R.fa>R.W?'bad':''}"><h3>ФОТ к лимиту 33%</h3><div class="v ${R.fa>R.W?'neg':''}">${P0(R.fa/R.netM)}</div><div class="s">утверждённые оклады · с ожидаемыми ${P0(R.fe/R.netM)}</div></div>
    <div class="kpi"><h3>При цели нужно</h3><div class="v">${Math.ceil(R.T.leads)} лидов</div><div class="s">${N1(R.T.C)} консультаций · ${R.T.spec} специалистов · ${R.T.adm} админа в месяц</div></div></div>`;
@@ -4662,13 +4668,13 @@ function vSplit(){
   if(sec==='thirds'){
     const body=
       row('<b>Выручка с НДС</b>',M(R.revM),M(R.revM*12),'ваша цель')+
-      row('НДС к уплате',M(R.vatM),M(R.vatM*12),'НДС не делится на доли: он уходит в бюджет')+
-      row('<b>Выручка без НДС — база для долей</b>',M(R.netM),M(R.netM*12),'от неё считаются 33% / 33% / 33%')+
-      row(`<b>Учредителям: прибыль до налога (${N1(P('shF'))}%)</b>`,M(R.F),M(R.F*12),'')+
-      row('&nbsp;&nbsp;налог на прибыль',M(R.ptF),M(R.ptF*12),N1(P('ptax'))+'%')+
+      (P('vat')>0?row('НДС к уплате',M(R.vatM),M(R.vatM*12),'НДС не делится на доли: он уходит в бюджет'):'')+
+      row(`<b>${P('vat')>0?'Выручка без НДС':'Выручка'} — база для долей</b>`,M(R.netM),M(R.netM*12),P('vat')>0?'от неё считаются 33% / 33% / 33%':'НДС центр не платит — доли считаются от всей выручки')+
+      row(`<b>Учредителям (${N1(P('shF'))}%)</b>`,M(R.F),M(R.F*12),R.turn?'налог с оборота уже учтён в оперативных расходах':'')+
+      (R.turn?'':row('&nbsp;&nbsp;налог на прибыль',M(R.ptF),M(R.ptF*12),N1(P('tax'))+'%'))+
       row('<b>&nbsp;&nbsp;Чистая прибыль</b>',`<b>${M(R.npF)}</b>`,`<b>${M(R.npF*12)}</b>`,'ответ на вопрос 1','spl-hl')+
       row('&nbsp;&nbsp;дивиденды на руки',M(R.div),M(R.div*12),'после налога на дивиденды '+N1(P('dtax'))+'%')+
-      row('&nbsp;&nbsp;если 33% нужны уже после налога на прибыль',M(R.alt),M(R.alt*12),`тогда прибыль до налога — ${P0(R.altSh)} выручки, на ФОТ и расходы остаётся меньше`)+
+      (R.turn?'':row('&nbsp;&nbsp;если 33% нужны уже после налога на прибыль',M(R.alt),M(R.alt*12),`тогда прибыль до налога — ${P0(R.altSh)} выручки, на ФОТ и расходы остаётся меньше`))+
       row(`<b>ФОТ: лимит ${N1(P('shW'))}%</b>`,M(R.W),M(R.W*12),'с соцналогом и аутсорсом')+
       row('&nbsp;&nbsp;ФОТ по утверждённым окладам',M(R.fa),M(R.fa*12),'вкладка «ФОТ по штатке»')+
       row('&nbsp;&nbsp;перерасход (+) / запас (−)',`<span class="${bad(R.fa-R.W)}">${M(R.fa-R.W)}</span>`,`<span class="${bad(R.fa-R.W)}">${M((R.fa-R.W)*12)}</span>`,'')+
@@ -4677,6 +4683,7 @@ function vSplit(){
       row(`<b>Оперативные расходы: лимит ${N1(P('shO'))}%</b>`,M(R.O),M(R.O*12),'')+
       row('&nbsp;&nbsp;постоянные (аренда, коммунальные, связь, юрист…)',M(R.fix),M(R.fix*12),'вкладка «Вводные»')+
       row('&nbsp;&nbsp;переменные при цели (реклама, невролог, материалы, эквайринг)',M(R.T.vr),M(R.T.vr*12),'из воронки')+
+      (R.turn?row(`&nbsp;&nbsp;налог с оборота ${N1(P('tax'))}%`,M(R.tT),M(R.tT*12),'режим налога — из финмодели'):'')+
       row(`&nbsp;&nbsp;оборудование $${som(P('eq'))} на 12 месяцев`,M(R.oEq),M(R.oEq*12),'по курсу '+som(P('usd')))+
       row('<b>&nbsp;&nbsp;остаётся на покупки и развитие</b>',`<b class="${R.oLeft<0?'neg':''}">${M(R.oLeft)}</b>`,`<b class="${R.oLeft<0?'neg':''}">${M(R.oLeft*12)}</b>`,'ваш свободный бюджет на месяц','spl-hl')+
       row('<b>Сколько зарабатывать, чтобы утверждённый ФОТ = 33%</b>',`<b>${M(R.needA)}</b>`,`<b>${M(R.needA*12)}</b>`,'выручка с НДС','spl-hl')+
@@ -4688,7 +4695,7 @@ function vSplit(){
     if(R.fa>R.W)msg.push(`Текущая штатка не помещается в 33%: перерасход ${mln(R.fa-R.W)} в месяц. Чтобы ФОТ стал 33%, выручка должна быть ${mln(R.needA*12)} в год.`);
     else msg.push(`Текущая штатка помещается в 33% с запасом ${mln(R.W-R.fa)} в месяц.`);
     if(R.fe>R.W)msg.push(`С ожидаемыми окладами нужна выручка <b>${mln(R.needE*12)} в год</b> (${mln(R.needE)} в месяц), иначе ФОТ съест долю учредителей.`);
-    h+=`<section class="panel"><div class="panel-h"><div><h2>Доли от выручки при цели</h2><div class="note">Три доли по 33% считаются от выручки без НДС. Налог на прибыль платится из доли учредителей.</div></div></div>${tbl(['В месяц','В год'],body)}<div class="note k" style="margin-top:12px">${msg.join(' ')}</div></section>`;
+    h+=`<section class="panel"><div class="panel-h"><div><h2>Доли от выручки при цели</h2><div class="note">${R.turn?'Три доли по 33% считаются от всей выручки (НДС центр не платит). Налог с оборота входит в оперативные расходы.':'Три доли по 33% считаются от выручки без НДС. Налог на прибыль платится из доли учредителей.'}</div></div></div>${tbl(['В месяц','В год'],body)}<div class="note k" style="margin-top:12px">${msg.join(' ')}</div></section>`;
   }
 
   if(sec==='be'){
@@ -4763,7 +4770,7 @@ function vSplit(){
   if(sec==='inputs'){
     const g=(t,items)=>`<h3 class="spl-h">${t}</h3><div class="spl-grid">${items.join('')}</div>`;
     h+=`<section class="panel"><div class="panel-h"><div><h2>Вводные</h2><div class="note">Все расчёты вкладки берут цифры отсюда. Очистите поле, чтобы вернуть значение по умолчанию (оно показано серым).</div></div></div>
-     ${g('Цель и налоги',[inp('target','Цель выручки на год, с НДС','сум'),inp('vat','НДС','',1),inp('ptax','Налог на прибыль','',1),inp('dtax','Налог на дивиденды','',1),inp('soc','Соцналог','',1)])}
+     ${g('Цель и налоги',[inp('target','Цель выручки на год','сум'),inp('vat','НДС','0 — центр не платит НДС',1),inp('tax',splTurn()?'Налог с оборота':'Налог на прибыль','по умолчанию — из финмодели',1),inp('dtax','Налог на дивиденды','',1),inp('soc','Соцналог','',1)])}
      ${g('Доли от выручки без НДС',[inp('shF','Учредителям (прибыль до налога)','',1),inp('shW','ФОТ с соцналогом','',1),inp('shO','Оперативные расходы','',1)])}
      ${g('Учредители и курс',[inp('inv','Вложения учредителей, $'),inp('pay','Срок окупаемости, лет'),inp('eq','Оборудование в 2027, $'),inp('usd','Курс доллара ЦБ','на 28.11.2026'),inp('usdAd','Курс для рекламы','с комиссией агентства')])}
      ${g('Цены',[inp('pC','Консультация'),inp('pD','Диагностика + невролог'),inp('p1','Средний чек 1-го курса','интенсив 81%, Томатис 14%, модульный 3%, ДЭКО 2%'),inp('p2','Средний чек повторного курса','интенсив 76%, Томатис 24%'),inp('oth','Прочие услуги, % выручки','',1)])}
@@ -4882,12 +4889,7 @@ function vModel(){
   const sec=st.mdlSec||'goal';
   const SEC=[['goal','Цель и оценка'],['price','Себестоимость и рынок'],['sales','Продажи и маркетинг'],['team','Штат по плану'],['pnl','Финпоказатели'],['kpi','KPI сотрудников']];
   let h=`<div class="mdlsteps">${SEC.map(([k,l],i)=>`<button data-act="mdlSec" data-id="${k}" aria-pressed="${sec===k}"><span>${i+1}</span>${l}</button>`).join('')}</div>`;
-  // строка итогов модели — всегда наверху
-  const tgt=+PV('target')||0;
-  h+=`<div class="kpis"><div class="kpi"><h3>Цель выручки на ${y}</h3><div class="v">${tgt?mln(tgt)+' сум':'не задана'}</div><div class="s">${tgt?mln(tgt/12)+' в месяц':'впишите цифру в шаге 1'}</div></div>
-   <div class="kpi ${M.net<0&&tgt?'bad':''}"><h3>Чистая прибыль</h3><div class="v ${M.net<0?'neg':''}">${tgt?mln(M.net*12):'—'}</div><div class="s">${tgt?'в год · '+pc0(M.T.rev>0?M.net/M.T.rev:null)+' от выручки':''}</div></div>
-   <div class="kpi"><h3>Лидов в месяц</h3><div class="v">${tgt?Math.ceil(M.leads):'—'}</div><div class="s">${tgt?'бюджет '+mln(M.mkt)+' в месяц · CAC '+(M.paying?mln(M.mkt/M.paying):'—'):''}</div></div>
-   <div class="kpi ${M.hires.length?'':''}"><h3>Штат по плану</h3><div class="v">${tgt?(M.hires.reduce((a,x)=>a+x.n,0)?'+'+M.hires.reduce((a,x)=>a+x.n,0)+' чел.':'хватает'):'—'}</div><div class="s">${tgt?'ФОТ '+mln((M.T.spec+M.ovhStaff)*12)+' в год':''}</div></div></div>`;
+  h+=mdlTop(M,F);
   if(!M.S.length)return h+`<section class="panel empty">Сначала добавьте услуги во вкладке «Себестоимость услуг».</section>`;
   h+=({goal:mdlGoal,price:mdlPrice,sales:mdlSales,team:mdlTeam,pnl:mdlPnl,kpi:mdlKpi}[sec]||mdlGoal)(M,F);
   return h;
@@ -4989,24 +4991,151 @@ function mdlPrice(M){
    ${comps.length?`<div class="tbl-wrap"><table><thead><tr><th>Конкурент</th>${M.S.map(v=>`<th class="n" style="white-space:normal;min-width:110px">${esc(v.name)}</th>`).join('')}</tr></thead><tbody>${comps.map(c=>`<tr class="click" data-act="compEdit" data-id="${esc(c.id)}" tabindex="0"><td style="white-space:normal"><b>${esc(c.name)}</b>${c.note?`<div class="mut" style="font-size:12px">${esc(c.note)}</div>`:''}</td>${M.S.map(v=>`<td class="n">${+(c.prices||{})[v.id]?som(c.prices[v.id]):'<span class="mut">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="empty" style="padding:18px 8px">Конкурентов пока нет. Добавьте 3–5 центров с их ценами — появится средняя цена по рынку.</div>`}</section>`;
 }
 
+/* ---------- факт по услугам: среднее за последние месяцы с данными ---------- */
+function svcFactAvg(n){const S=svcList(),out={},months=[];
+  for(let i=1;i<=6&&months.length<n;i++){const m=addMonths(mStart(TODAY),-i,1).slice(0,7);const X=svcRevMonth(m);
+    const byCat={};for(const e of (st._E||[]))if(e.fact&&e.sign>0&&e.date.slice(0,7)===m&&e.cat)byCat[e.cat.id]=(byCat[e.cat.id]||0)+Math.abs(val(e,'UZS'));
+    if(!X.fact&&!S.some(v=>v.cat&&byCat[v.cat]>0.5))continue;months.push({m,X,byCat})}
+  for(const v of S){let cnt=0,rev=0,ok=0,why='';
+    for(const {X,byCat} of months){if(X.fact){if((v.fact||{})[X===null?'':'']===undefined){}cnt+=X.cnt[v.id]||0;rev+=X.rev[v.id]||0;ok++}
+      else if(v.cat){const r=byCat[v.cat]||0;rev+=r;cnt+=+v.price?r/v.price:0;ok++}}
+    if(!months.length)why='в системе нет ни журнала занятий, ни поступлений за прошлые месяцы';
+    else if(!ok)why='услуга не привязана к статье выручки, а журнал занятий не заполнен';
+    out[v.id]=ok?{cnt:cnt/ok,rev:rev/ok,months:ok,src:months[0].X.fact?'журнал':'выписки'}:{none:true,why}}
+  const tot=Object.values(out).reduce((a,x)=>a+(x.rev||0),0);for(const x of Object.values(out))if(!x.none)x.sh=tot>0.5?x.rev/tot:null;
+  return{F:out,months:months.map(x=>x.m),tot}}
+/* план продаж: ручной ввод доли, цены и числа продаж */
+const mixMat=M=>{const P=JSON.parse(JSON.stringify(st.plan||{}));const cur=P.mix||{};const any=M.S.some(v=>+cur[v.id]>0);
+  if(!any){P.mix={};for(const v of M.S)P.mix[v.id]=Math.round((M.mix[v.id]||0)*10000)/100}return P};
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||(!t.dataset.pm&&!t.dataset.pq))return;
+  const c=String(t.value).replace(/[\s  %]/g,'').replace(',','.'),v=c===''?null:parseFloat(c);
+  if(v!=null&&(!isFinite(v)||v<0)){toast('Введите число не меньше нуля');schedule();return}
+  const M=modelCalc(),P=mixMat(M),id=t.dataset.pm||t.dataset.pq;
+  if(t.dataset.pm){if(v!=null&&v>100){toast('Доля — от 0 до 100');schedule();return}P.mix[id]=v==null?0:v}
+  else{const r=M.R[id],p=r?r.p:0;if(!p){toast('Сначала укажите цену услуги');schedule();return}const Rm=(+PV('target')||0)/12;if(!Rm){toast('Сначала укажите цель выручки на шаге 1');schedule();return}
+    P.mix[id]=v==null?0:Math.round(v*p/Rm*10000)/100}
+  st.plan=P;schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(P)}catch(err){toast(writeErr(err))}});
+XACT.mixFit=async b=>{const M=modelCalc(),P=mixMat(M),ms=M.S.reduce((a,v)=>a+(+P.mix[v.id]||0),0);if(ms<0.01)return;
+  if(b.dataset.id==='target'){P.target=Math.round((+PV('target')||0)*ms/100/1e6)*1e6;toast('Цель изменена на '+mln(P.target)+' — план продаж в штуках сохранён')}else toast('Доли приведены к 100%');
+  for(const v of M.S)P.mix[v.id]=Math.round((+P.mix[v.id]||0)/ms*10000)/100;
+  st.plan=P;schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(P)}catch(err){toast(writeErr(err))}};
+
 function mdlSales(M){
-  const w=st.canWrite,tgt=+PV('target')||0,mix=st.plan.mix||{};
-  const rows=M.S.map(v=>{const r=M.R[v.id];return `<tr><td style="white-space:normal;min-width:170px"><b>${esc(v.name)}</b><div class="mut" style="font-size:12px">${v.entry?'первичный приём':`${r.pc} занятий в мес. на клиента · ${r.mo} мес.`}</div></td>
-    <td class="n"><input data-pf="mix.${esc(v.id)}" type="text" inputmode="decimal" min="0" max="100" step="1" value="${mix[v.id]??''}" placeholder="${Math.round((M.mix[v.id]||0)*100)}" style="width:80px;text-align:right" ${w?'':'disabled'}></td>
-    <td class="n">${mln(r.rev*12)}<div class="mut" style="font-size:12px">${mln(r.rev)} в мес.</div></td><td class="n">${som(r.p)}</td><td class="n">${Math.round(r.sess)}</td><td class="n">${Math.round(r.active)}</td><td class="n">${r.nw<1&&r.nw>0?r.nw.toFixed(1).replace('.',','):Math.round(r.nw)}</td></tr>`}).join('');
-  const ms=M.S.reduce((a,v)=>a+(+mix[v.id]||0),0);
-  return `<section class="panel"><div class="panel-h"><div><h2>План продаж по услугам</h2><div class="note">Доля в выручке задаёт, сколько продаём каждой услуги. Занятия = выручка ÷ цена; активных клиентов = занятия ÷ занятий на клиента; новых клиентов = активные ÷ длительность программы.</div></div></div>
-   <div class="tbl-wrap"><table><thead><tr><th>Услуга</th><th class="n">Доля, %</th><th class="n">Выручка в год</th><th class="n">Цена</th><th class="n">Занятий в мес.</th><th class="n">Активных клиентов</th><th class="n">Новых в мес.</th></tr></thead>
-   <tbody>${rows}<tr class="bal"><td>Итого</td><td class="n">${ms?Math.round(ms)+'%':'авто'}</td><td class="n">${mln(M.T.rev*12)}</td><td></td><td class="n">${Math.round(M.T.sess)}</td><td class="n">${Math.round(M.S.reduce((a,v)=>a+M.R[v.id].active,0))}</td><td class="n">${Math.round(M.paying)} платящих</td></tr></tbody></table></div>
-   ${ms&&Math.abs(ms-100)>0.5?`<p class="note" style="margin:10px 0 0;color:var(--warn)">Сумма долей ${Math.round(ms)}% — модель нормирует её до 100%.</p>`:''}
-   <p class="note" style="margin:10px 0 0">Пустые доли — по текущему плану занятий из карточек услуг. Занятий на клиента, длительность программы и признак «первичный приём» задаются в карточке услуги.</p></section>
-   <section class="panel"><div class="panel-h"><div><h2>Лидогенерация и маркетинг</h2><div class="note">От клиентов к лидам по вашей конверсии.</div></div></div>
+  const w=st.canWrite,dis=w?'':'disabled',tgt=+PV('target')||0,mix=st.plan.mix||{},pr=st.plan.price||{};
+  const FA=svcFactAvg(3),N=x=>x==null||!isFinite(x)?'—':x<10&&x>0&&x%1?x.toFixed(1).replace('.',','):Math.round(x).toLocaleString('ru-RU').replace(/[  ]/g,' ');
+  const ms=M.S.reduce((a,v)=>a+(+mix[v.id]||0),0),manual=M.S.some(v=>+mix[v.id]>0);
+  const fMon=FA.months.length?FA.months.slice().reverse().map(m=>MONS[+m.slice(5)-1]).join(', '):'';
+  const rows=M.S.map(v=>{const r=M.R[v.id],f=FA.F[v.id],pq=r.sess,inp=(attr,val,ph,wd)=>`<input ${attr} type="text" inputmode="decimal" value="${val}" placeholder="${ph}" style="width:${wd}px;text-align:right" ${dis}>`;
+    const fact=f.none?`<span class="nd">нет данных</span><div class="mut" style="font-size:11.5px;max-width:190px;white-space:normal">${esc(f.why)}</div>`:`<b>${N(f.cnt)}</b> ${svcUnit(v).many}<div class="mut" style="font-size:12px">${mln(f.rev)} в мес. · ${f.sh!=null?pc0(f.sh):'—'} выручки</div>`;
+    const vs=!f.none&&f.cnt>0.05?`<div class="mut" style="font-size:12px">${pq/f.cnt>=1?'×'+(pq/f.cnt).toFixed(1).replace('.',','):'−'+Math.round((1-pq/f.cnt)*100)+'%'} к факту</div>`:'';
+    return `<tr><td style="white-space:normal;min-width:170px"><b>${esc(v.name)}</b><div class="mut" style="font-size:12px">${v.entry?'первичный приём':`${r.pc} занятий в мес. на клиента · ${r.mo} мес.`}</div></td>
+    <td class="n">${fact}</td>
+    <td class="n">${inp(`data-pm="${esc(v.id)}"`,mix[v.id]!=null&&manual?String(mix[v.id]).replace('.',','):'',Math.round((M.mix[v.id]||0)*1000)/10,70)}</td>
+    <td class="n">${inp(`data-pf="price.${esc(v.id)}"`,pr[v.id]?som(pr[v.id]):'',som(+v.price||0),110)}${pr[v.id]&&+v.price&&+pr[v.id]!==+v.price?`<div class="mut" style="font-size:12px">в карточке ${som(v.price)}</div>`:''}</td>
+    <td class="n">${inp(`data-pq="${esc(v.id)}"`,N(pq),'0',80)}${vs}</td>
+    <td class="n">${mln(r.rev*12)}<div class="mut" style="font-size:12px">${mln(r.rev)} в мес.</div></td><td class="n">${Math.round(r.active)}</td><td class="n">${r.nw<1&&r.nw>0?r.nw.toFixed(1).replace('.',','):Math.round(r.nw)}</td></tr>`}).join('');
+  const fTot=FA.tot;
+  const H=(t,tip)=>`<th class="n" title="${esc(tip)}">${t} <span class="hint">ⓘ</span></th>`;
+  const exp=[
+   ['Факт','Сколько продаётся сейчас: среднее в месяц за последние месяцы, по которым есть данные'+(fMon?` (${fMon})`:'')+'. Если заполнен журнал занятий — берутся продажи из него, иначе выручка по статье услуги из выписок и кассы ÷ цена. «Нет данных» — услуга не привязана к статье выручки или за эти месяцы ничего не внесено.'],
+   ['Доля, %','Какая часть годовой цели приходится на услугу. Меняете долю — меняются план продаж, выручка, клиенты, лиды и штат. Сумма долей должна быть 100%. Пустые поля — расчёт из планов в карточках услуг.'],
+   ['Цена','Цена за единицу продажи (занятие или курс), с НДС. По умолчанию — из карточки услуги. Здесь можно поставить другую цену для плана: карточка услуги не меняется. Очистите поле, чтобы вернуть цену из карточки.'],
+   ['План продаж в мес.','Сколько занятий или курсов нужно продавать в месяц = выручка услуги в месяц ÷ цена. Можно вписать число вручную — система сама пересчитает долю. Под цифрой — во сколько раз план больше или меньше факта.'],
+   ['Выручка в год','Цель выручки × доля услуги. Мелко — то же в месяц.'],
+   ['Активных клиентов','Сколько клиентов одновременно ходят на услугу = план продаж в месяц ÷ занятий в месяц на одного клиента (из карточки услуги).'],
+   ['Новых в мес.','Сколько новых клиентов нужно каждый месяц = активные клиенты ÷ длительность программы в месяцах. У первичного приёма каждый приём — новый клиент.'],
+   ['Лидов в месяц','Сколько заявок нужно = первичных приёмов ÷ конверсия лид → приём.'],
+   ['Первичных приёмов','Покупают программу ÷ конверсия приём → программа.'],
+   ['Покупают программу','Сумма новых клиентов в месяц по программам (без первичных приёмов и повторных курсов).'],
+   ['Бюджет маркетинга','Лидов в месяц × стоимость лида. Справа — доля бюджета в выручке.'],
+   ['CAC','Сколько стоит привлечь одного платящего клиента = бюджет маркетинга ÷ платящих клиентов.'],
+   ['Выручка с клиента','Выручка в месяц ÷ платящих клиентов. ROMI — во сколько раз выручка больше бюджета на рекламу.']];
+  return `<section class="panel"><div class="panel-h"><div><h2>План продаж по услугам</h2><div class="note">Меняйте долю, цену или план продаж в штуках — все остальные цифры на всех шагах пересчитаются сразу. Наведите на ⓘ в заголовке, чтобы увидеть, как считается показатель.</div></div></div>
+   <div class="tbl-wrap"><table><thead><tr><th>Услуга</th>${H('Факт в мес.',exp[0][1])}${H('Доля, %',exp[1][1])}${H('Цена',exp[2][1])}${H('План продаж в мес.',exp[3][1])}${H('Выручка в год',exp[4][1])}${H('Активных клиентов',exp[5][1])}${H('Новых в мес.',exp[6][1])}</tr></thead>
+   <tbody>${rows}<tr class="bal"><td>Итого</td><td class="n">${fTot>0.5?mln(fTot)+' в мес.':'<span class="nd">нет данных</span>'}</td><td class="n">${manual?(Math.round(ms*10)/10).toString().replace('.',',')+'%':'авто'}</td><td></td><td class="n">${Math.round(M.T.sess)}</td><td class="n">${mln(M.T.rev*12)}</td><td class="n">${Math.round(M.S.reduce((a,v)=>a+M.R[v.id].active,0))}</td><td class="n">${Math.round(M.paying)} платящих</td></tr></tbody></table></div>
+   ${manual&&Math.abs(ms-100)>0.5?`<div class="banner" style="margin-top:10px"><span>Сумма долей ${(Math.round(ms*10)/10).toString().replace('.',',')}% вместо 100%. Пока это так, модель сама пропорционально сжимает или растягивает доли, и цифры не совпадут с вписанным планом.</span>${w?`<button class="btn" data-act="mixFit" data-id="share">Привести доли к 100%</button><button class="btn pri" data-act="mixFit" data-id="target">Цель = сумме плана (${mln(tgt*ms/100)})</button>`:''}</div>`:''}
+   ${fTot>0.5?`<p class="note" style="margin:10px 0 0">Факт сейчас — ${mln(fTot)} в месяц (${mln(fTot*12)} в год в пересчёте), план — ${mln(M.T.rev)} в месяц: в ${(M.T.rev/fTot).toFixed(1).replace('.',',')} раза больше.</p>`:''}
+   <details class="dq-more" style="margin-top:12px"><summary>Что означает каждый показатель</summary><dl class="expl">${exp.map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl></details></section>
+   <section class="panel"><div class="panel-h"><div><h2>Лидогенерация и маркетинг</h2><div class="note">От клиентов к лидам по вашей конверсии. Конверсии и стоимость лида меняются на шаге 1 или в KPI сотрудников.</div></div></div>
    <div class="funnel">${[['Лидов',M.leads,'заявки из рекламы, сайта, соцсетей'],['Первичных приёмов',M.first,`конверсия ${PV('conv1')}% от лидов`],['Покупают программу',M.paying,`конверсия ${PV('conv2')}% от приёмов`]].map(([l,v,s],i)=>`<div class="fstep" style="--w:${[100,72,48][i]}%"><b>${tgt?Math.ceil(v):'—'}</b><span>${l} в месяц</span><small>${s}</small></div>`).join('')}</div>
-   <div class="kpis" style="margin-top:14px"><div class="kpi"><h3>Бюджет маркетинга</h3><div class="v">${mln(M.mkt)} в мес.</div><div class="s">${mln(M.mkt*12)} в год · ${pc0(M.T.rev?M.mkt/M.T.rev:null)} выручки</div></div>
-    <div class="kpi"><h3>Стоимость клиента (CAC)</h3><div class="v">${M.paying?som(M.mkt/M.paying):'—'}</div><div class="s">лид ${som(PV('cpl'))} ÷ общая конверсия ${pc0(M.c1*M.c2)}</div></div>
-    <div class="kpi"><h3>Выручка с клиента</h3><div class="v">${M.paying?som(M.T.rev/M.paying):'—'}</div><div class="s">${M.paying&&M.mkt?'окупает маркетинг в '+(M.T.rev/M.mkt).toFixed(1).replace('.',',')+' раза (ROMI)':''}</div></div></div>
-   ${M.entrySess>0.5&&Math.abs(M.entrySess-M.first)/Math.max(1,M.first)>0.25?`<p class="note" style="margin:10px 0 0;color:var(--warn)">По доле в выручке первичных приёмов ${Math.round(M.entrySess)} в месяц, а по воронке нужно ${Math.ceil(M.first)}. Подправьте долю первичных услуг или конверсию.</p>`:''}</section>`;
+   <div class="kpis" style="margin-top:14px"><div class="kpi"><h3>Бюджет маркетинга</h3><div class="v">${mln(M.mkt)} в мес.</div><div class="s">${mln(M.mkt*12)} в год · ${pc0(M.T.rev?M.mkt/M.T.rev:null)} выручки · лидов × ${som(PV('cpl'))}</div></div>
+    <div class="kpi"><h3>Стоимость клиента (CAC)</h3><div class="v">${M.paying?som(M.mkt/M.paying):'—'}</div><div class="s">бюджет ÷ платящих клиентов · лид ${som(PV('cpl'))} ÷ общая конверсия ${pc0(M.c1*M.c2)}</div></div>
+    <div class="kpi"><h3>Выручка с клиента</h3><div class="v">${M.paying?som(M.T.rev/M.paying):'—'}</div><div class="s">выручка в месяц ÷ платящих${M.paying&&M.mkt?' · окупает маркетинг в '+(M.T.rev/M.mkt).toFixed(1).replace('.',',')+' раза (ROMI)':''}</div></div></div>
+   ${M.entrySess>0.5&&Math.abs(M.entrySess-M.first)/Math.max(1,M.first)>0.25?`<p class="note" style="margin:10px 0 0;color:var(--warn)">По доле в выручке первичных приёмов ${Math.round(M.entrySess)} в месяц, а по воронке нужно ${Math.ceil(M.first)}. Подправьте долю первичных услуг или конверсию.</p>`:''}</section>`+mdlOffers(M);
 }
+
+/* ---------- факт расходов за те же месяцы, что и факт выручки ---------- */
+function factExp(months){const by={},mk={};for(const e of (st._E||[])){if(!e.fact||e.sign>=0||!e.cat||e.cat.group!=='op')continue;const m=e.date.slice(0,7);if(!months.includes(m))continue;const a=Math.abs(val(e,'UZS'));by[m]=(by[m]||0)+a;if(e.cat.id==='out-mkt'||/маркет|реклам|smm|таргет/i.test(e.cat.name||''))mk[m]=(mk[m]||0)+a}
+  const ms=months.filter(m=>by[m]>0.5),n=ms.length;return{ok:n>0,ms,by,avg:n?ms.reduce((a,m)=>a+by[m],0)/n:0,mkt:n?ms.reduce((a,m)=>a+(mk[m]||0),0)/n:0,n}}
+function mdlTop(M,F){
+  const tgt=+PV('target')||0,y=PV('year'),work=Object.values(st.staff).filter(s=>s.status==='work'||!s.status),vac=Object.values(st.staff).filter(s=>s.status==='hire');
+  const fotNow=work.reduce((a,s)=>a+staffCost(s),0),vacCost=vac.reduce((a,s)=>a+staffCost(s),0),nh=M.hires.reduce((a,x)=>a+x.n,0);
+  const fm=F.last.map(m=>MONS[+m.slice(5)-1]).join(', '),E=factExp(F.last),noRev=!F.last.length;
+  const ND=(why)=>`<div class="tf"><span class="tl">Факт</span><span class="nd">нет данных</span><div class="tw">${why}</div></div>`;
+  const PL=(v,s)=>`<div class="tp"><span class="tl">План</span><b>${v}</b>${s?`<div class="mut">${s}</div>`:''}</div>`;
+  const FA=(v,s,cls)=>`<div class="tf"><span class="tl">Факт</span><b class="${cls||''}">${v}</b>${s?`<div class="mut">${s}</div>`:''}</div>`;
+  const pct=(a,b)=>b>0.5?Math.round(a/b*100)+'% плана':'';
+  const revE=E.ok?E.ms.reduce((a,m)=>a+(F.by[m]||0),0)/E.n:0,factNet=!noRev&&E.ok?(revE-E.avg)*12:null,fmE=E.ok?E.ms.map(m=>MONS[+m.slice(5)-1]).join(', '):'';
+  let h=`<div class="kpis kpis-pf">
+   <div class="kpi"><h3>Выручка на ${y}</h3>${PL(tgt?mln(tgt):'не задана',tgt?mln(tgt/12)+' в месяц':'впишите цель на шаге 1')}
+     ${noRev?ND('в системе нет поступлений за прошлые месяцы'):FA(mln(F.run),`в пересчёте на год · ${mln(F.avg)} в мес. (среднее за ${fm}) · ${pct(F.run,tgt)}`,F.run<tgt?'neg':'pos')}</div>
+   <div class="kpi ${M.net<0&&tgt?'bad':''}"><h3>Чистая прибыль</h3>${PL(tgt?mln(M.net*12):'—',tgt?`${pc0(M.T.rev>0?M.net/M.T.rev:null)} выручки · ${mln(M.net)} в мес.`:'')}
+     ${noRev?ND('нет поступлений за прошлые месяцы'):!E.ok?ND('в системе нет фактических расходов за '+fm):FA(mln(factNet),`${pc0(revE>0.5?(revE-E.avg)/revE:null)} выручки · ${mln(revE-E.avg)} в мес. (за ${fmE} — месяцы, где внесены и доходы, и расходы)`,factNet<0?'neg':'pos')}</div>
+   <div class="kpi"><h3>Лидов в месяц</h3>${PL(tgt?Math.ceil(M.leads):'—',tgt?'реклама '+mln(M.mkt)+' в мес. · CAC '+(M.paying?mln(M.mkt/M.paying):'—'):'')}
+     ${ND('обращения в систему не вносятся. Для ориентира: в январе–августе 2026 было 274 консультации при конверсии 10,5% — это ≈ 326 обращений в месяц')}</div>
+   <div class="kpi"><h3>Реклама в месяц</h3>${PL(tgt?mln(M.mkt):'—',tgt?pc0(M.T.rev?M.mkt/M.T.rev:null)+' выручки · лид '+som(PV('cpl')):'')}
+     ${!E.ok?ND('нет фактических расходов'):E.mkt<0.5?ND('нет расходов по статье «Маркетинг» за '+fm):FA(mln(E.mkt),'среднее за '+fm)}</div>
+   <div class="kpi"><h3>Штат и ФОТ</h3>${PL(tgt?(nh?`+${nh} чел. к текущим`:'хватает текущих'):'—',tgt?'ФОТ '+mln((M.T.spec+M.ovhStaff)*12)+' в год':'')}
+     ${FA(`${work.length} чел.`,`ФОТ ${mln(fotNow*12)} в год (${mln(fotNow)} в мес.)${vac.length?` · ещё ${vac.length} ваканс. на ${mln(vacCost)} в мес.`:''}`)}</div></div>`;
+  // что входит в план
+  const tax=PV('taxMode')==='turn'?`налог с оборота ${PV('tax')}% от выручки`:`налог на прибыль ${PV('tax')}%`;
+  h+=`<details class="dq-more pf-expl"><summary>Из чего складываются план и факт — и при каких расходах считается чистая прибыль</summary><dl class="expl">
+    <dt>Выручка, план</dt><dd>Цель на ${y} год из шага 1. ${+PV('vat')>0?`Из неё вычитается НДС ${PV('vat')}%.`:'НДС центр не платит, поэтому выручка берётся целиком.'}</dd>
+    <dt>Выручка, факт</dt><dd>Поступления по операционным статьям из выписок и кассы за последние полные месяцы (${fm||'нет данных'}), среднее в месяц × 12.</dd>
+    <dt>Чистая прибыль, план</dt><dd>Выручка минус: зарплаты <b>работающих сейчас</b> специалистов по текущим окладам с соцналогом ${Math.round(socRate()*100)}% + зарплаты тех, кого модель считает нужным нанять (${nh?nh+' чел.':'никого'}, по средней ставке специалиста) + администрация по нормам + <b>сегодняшние</b> прочие расходы из «Себестоимости услуг» (${mln(M.other)} в мес.) + реклама (лиды × стоимость лида) + материалы + ${tax}.
+      <br><b>Не входят:</b> вакансии из оргструктуры (${vac.length?vac.length+' чел. на '+mln(vacCost)+' в мес.':'их нет'}), «ожидаемые» оклады из вкладки «Цель 33/33/33» и распределение 33 / 33 / 33. Совпадение с 33% — не распределение, а результат расчёта.
+      ${vac.length&&tgt?`<br>Если добавить вакансии из оргструктуры, чистая прибыль станет ≈ <b>${mln((M.net-vacCost)*12)}</b> в год.`:''}
+      <br>Распределение выручки 33% учредителям / 33% ФОТ / 33% расходам, ожидаемые оклады и все вакансии считаются во вкладке «Цель 33/33/33».</dd>
+    <dt>Чистая прибыль, факт</dt><dd>Средняя фактическая выручка минус средние фактические операционные расходы за те же месяцы, × 12.</dd>
+    <dt>Лиды</dt><dd>План = первичных приёмов ÷ конверсия лид → приём. Факт появится, когда обращения начнут вноситься в систему.</dd>
+    <dt>Реклама</dt><dd>План = лидов в месяц × стоимость лида. Факт — расходы по статье «Маркетинг».</dd>
+    <dt>Штат</dt><dd>План — сколько специалистов нужно добавить к текущим, чтобы выполнить план продаж при загрузке ${PV('load')}%. Факт — работающие сейчас сотрудники и их ФОТ с соцналогом.</dd></dl></details>`;
+  return h;
+}
+
+/* ---------- реферальная скидка и абонементы ---------- */
+function mdlOffers(M){
+  const w=st.canWrite,cac=M.paying?M.mkt/M.paying:null,prog=M.S.filter(v=>!v.entry&&!v.repeat),avgCheck=prog.length?prog.reduce((a,v)=>a+M.R[v.id].rev,0)/Math.max(0.01,prog.reduce((a,v)=>a+M.R[v.id].nw,0)):null;
+  const refShare=+PV('refShare')||0,refPct=PV('refPct')==null?50:+PV('refPct');
+  const disc=cac!=null?cac*refPct/100:null,newRef=M.paying*refShare/100,save=cac!=null?newRef*cac:0,cost=disc!=null?newRef*disc:0;
+  let h=`<section class="panel"><div class="panel-h"><div><h2>Реферальная скидка</h2><div class="note">Клиент по рекомендации не стоит денег на рекламу. Поэтому скидку можно дать в пределах стоимости привлечения клиента (CAC) — и центр всё равно не потеряет.</div></div></div>`;
+  if(cac==null||!avgCheck)h+=`<p class="note"><span class="nd">Недостаточно данных:</span> нужна цель выручки, доли услуг и стоимость лида, чтобы посчитать CAC и средний чек программы.</p>`;
+  else h+=`<div class="spl-grid"><div class="fld"><label for="ref-s">Доля новых клиентов по рекомендации, %</label>${pfIn('refShare',PV('refShare'),'id="ref-s" placeholder="0"')}<div class="note">сколько новых клиентов приходят по рекомендации</div></div>
+     <div class="fld"><label for="ref-p">Сколько от CAC отдаём скидкой, %</label>${pfIn('refPct',PV('refPct'),'id="ref-p" placeholder="50"')}<div class="note">100% — максимум, при котором центр в нуле</div></div></div>
+    <div class="tbl-wrap" style="margin-top:12px"><table><tbody>
+     <tr><td>Стоимость привлечения клиента (CAC)</td><td class="n"><b>${som(cac)}</b></td><td class="spl-note">бюджет рекламы ${mln(M.mkt)} ÷ ${Math.round(M.paying)} платящих в месяц</td></tr>
+     <tr><td>Максимальная реферальная скидка</td><td class="n"><b>${som(cac)}</b></td><td class="spl-note">${pc0(cac/avgCheck)} от среднего чека программы ${mln(avgCheck)}. Больше — центр теряет на каждом таком клиенте</td></tr>
+     <tr class="spl-hl"><td><b>Рекомендуемая скидка</b></td><td class="n"><b>${som(Math.round(disc/10000)*10000)}</b></td><td class="spl-note">${refPct}% от CAC = ${pc0(disc/avgCheck)} от чека. Удобно поделить: половину — новому клиенту, половину — тому, кто порекомендовал (скидкой на следующий курс)</td></tr>
+     <tr><td>Экономия на рекламе в месяц</td><td class="n">${refShare?mln(save):'—'}</td><td class="spl-note">${refShare?`${N0(newRef)} клиентов по рекомендации × CAC`:'впишите долю клиентов по рекомендации'}</td></tr>
+     <tr><td>Стоимость скидок в месяц</td><td class="n">${refShare?mln(cost):'—'}</td><td class="spl-note">клиенты по рекомендации × скидка</td></tr>
+     <tr><td><b>Выгода центра в месяц</b></td><td class="n"><b class="${save-cost<0?'neg':'pos'}">${refShare?mln(save-cost):'—'}</b></td><td class="spl-note">экономия на рекламе минус скидки</td></tr></tbody></table></div>`;
+  h+=`</section>`;
+  // абонементы
+  const one=M.S.filter(v=>svcUnit(v).one==='занятие'&&!v.entry&&M.R[v.id].p>0);
+  const packs=[4,8,12],d=n=>{const v=(st.plan.abo||{})[n];return v==null?{4:5,8:10,12:15}[n]:+v};
+  h+=`<section class="panel"><div class="panel-h"><div><h2>Абонементы на разовые занятия</h2><div class="note">Скидка за пакет занятий не должна съедать всю маржу. Максимальная скидка = цена − полная себестоимость занятия. Курсы и интенсивы — уже пакеты, они здесь не считаются.</div></div></div>
+   <div class="spl-grid">${packs.map(n=>`<div class="fld"><label>Скидка на абонемент ${n} занятий, %</label>${pfIn('abo.'+n,d(n),`placeholder="${d(n)}"`)}</div>`).join('')}</div>`;
+  if(!one.length)h+=`<p class="note" style="margin-top:12px"><span class="nd">Недостаточно данных:</span> нет услуг с ценой за одно занятие или они не продаются по плану.</p>`;
+  else h+=`<div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Услуга</th><th class="n">Цена занятия</th><th class="n">Себестоимость занятия</th><th class="n">Макс. скидка</th>${packs.map(n=>`<th class="n">${n} занятий</th>`).join('')}</tr></thead><tbody>
+    ${one.map(v=>{const r=M.R[v.id],u=r.unit;const mx=u!=null&&r.p?1-u/r.p:null;
+      return `<tr><td style="white-space:normal"><b>${esc(v.name)}</b></td><td class="n">${som(r.p)}</td><td class="n">${u!=null&&r.sess>0.5?som(u):'<span class="nd">нет данных</span><div class="mut" style="font-size:11.5px">нет плана продаж — себестоимость не посчитать</div>'}</td>
+       <td class="n">${mx==null||r.sess<0.5?'—':mx<=0?'<span class="neg">0 — убыточно уже без скидки</span>':pc0(mx)}</td>
+       ${packs.map(n=>{const k=d(n)/100,tot=r.p*n*(1-k),ok=mx==null||r.sess<0.5?null:k<=mx;return `<td class="n"><b>${som(Math.round(tot/1000)*1000)}</b><div class="mut" style="font-size:12px">${som(r.p*(1-k))} за занятие</div>${ok===false?'<div class="neg" style="font-size:12px">скидка больше маржи</div>':ok?`<div class="pos" style="font-size:12px">маржа ${pc0(1-u/(r.p*(1-k)))}</div>`:''}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+    <p class="note" style="margin:10px 0 0">Себестоимость занятия — из шага 2: специалист + материалы + доля накладных и рекламы. Абонемент выгоден центру предоплатой и удержанием, но скидку лучше держать в пределах половины максимальной.</p>`;
+  return h+`</section>`;
+}
+const N0=v=>Math.round(v||0).toLocaleString('ru-RU').replace(/[  ]/g,' ');
+
 
 function mdlTeam(M){
   const w=st.canWrite,tgt=+PV('target')||0;
@@ -5205,8 +5334,9 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='1.7';
+const NK_VERSION='1.8';
 const NK_CHANGES=[
+  ['1.8','30.11.2026',['Финмодель: наверху план и факт по выручке, прибыли, лидам, рекламе и штату, с пояснением, из чего складывается каждая цифра','План продаж: колонка «Факт», можно менять долю, цену и план продаж в штуках — всё пересчитывается; пояснение к каждому показателю','Расчёт реферальной скидки и абонементов из данных модели','«Цель 33/33/33» и «Прибыльность услуг»: без НДС (центр его не платит), налог — как в финмодели (с оборота)']],
   ['1.7','30.11.2026',['KPI сотрудников: можно менять названия, цифры, знак ≥ / ≤ и единицы, добавлять и удалять показатели','Связанные KPI (конверсии, загрузка, цена лида) сразу пересчитывают общие показатели: лиды, приёмы, рекламу, ФОТ, прибыль, найм','Режим «План и факт»: факт по месяцам, % выполнения у каждого и рейтинг «кто как выполняет»','Фиксация месяца: план и факт сохраняются и больше не меняются']],
   ['1.6','30.11.2026',['«Прибыльность услуг»: если данных не хватает, вместо числа — «Недостаточно данных» и объяснение по каждому показателю и каждой услуге','Блок «Проверка данных»: выручка, себестоимость, прибыль — что есть, чего нет и как это влияет','План больше не подставляет полную мощность вместо плана продаж','Выручка и прибыль считаются без НДС']],
   ['1.5','30.11.2026',['Новая вкладка «Цель 33/33/33» в блоке «HR и эффективность»: доли учредителям, ФОТ и расходам от выручки без НДС','Точка безубыточности по утверждённым и ожидаемым окладам','Воронка: лиды, консультации, курсы и выручка при цели и при вашем сценарии','Сколько нужно специалистов (норма 12 занятий в день) и админов','ФОТ по штатке с утверждёнными и ожидаемыми окладами, факт 2026 по месяцам']],
