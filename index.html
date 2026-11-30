@@ -1,4 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.nd{color:var(--out);font-weight:600;font-size:12.5px}.nd-s{font-size:12px;color:var(--out);font-weight:500}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.kpiv{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.kpiv .kpit{width:100%;border-collapse:collapse}.kpiv .kpit th{font-size:11.5px;color:var(--muted);font-weight:500;text-align:left;padding:2px 4px 6px}.kpiv .kpit th.n{text-align:right}
+.kpiv .kpit td{padding:5px 4px;vertical-align:top}
+.kpi-in{width:100%;font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:inherit;min-width:0}
+.kpi-num{width:96px;text-align:right}.kpi-name{min-width:150px}.kpi-dir select,.kpiv select{font:inherit;font-size:13px;padding:3px 4px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:inherit}
+.kpi-auto{font-size:11.5px;margin-top:2px}.kpi-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+button.ic{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px}button.ic:hover{background:var(--out-soft);color:var(--out)}
+.warnc{color:var(--warn)}
+.nd{color:var(--out);font-weight:600;font-size:12.5px}.nd-s{font-size:12px;color:var(--out);font-weight:500}
 .pill.bad{background:var(--out-soft);color:var(--out)}
 .dq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .dq h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -5050,14 +5058,105 @@ function kpiFor(s,M){const role=roleOf(s),r=M.T.rev,L=[];
   else L.push(['Расходы участка',`в пределах плана`]);
   return{role,L}}
 const ROLE_N={spec:'специалист',admin:'администрация',mkt:'маркетинг',head:'руководство',fin:'финансы',other:'прочее'};
+/* =================== KPI сотрудников: ручная правка, план/факт, фиксация, влияние на модель =================== */
+const KPI_UNITS=['','шт','%','сум','дн.','ч'];
+const KPI_LINK_N={conv1:'Конверсия лид → приём',conv2:'Конверсия приём → программа',load:'Загрузка специалистов',cpl:'Стоимость лида'};
+const kpiStore=()=>(st.plan&&st.plan.kpi)||{};
+const kpiWork=()=>Object.values(st.staff).filter(s=>s.status==='work'||!s.status||s.status==='hire');
+const kpiN=v=>v==null||!isFinite(v)?'—':(Math.round(v*10)/10).toLocaleString('ru-RU').replace(/[  ]/g,' ');
+const kpiFmt=(v,u)=>v==null||v===''||!isFinite(+v)?'—':u==='сум'?som(v):u==='%'?kpiN(+v)+'%':kpiN(+v)+(u?' '+u:'');
+function kpiDefs(s,M){const role=roleOf(s),work=kpiWork(),nA=Math.max(1,work.filter(x=>roleOf(x)==='admin').length),nM=Math.max(1,work.filter(x=>roleOf(x)==='mkt').length),r=M.T.rev;const L=[];
+  const it=(key,name,plan,unit,dir,link)=>L.push({id:key,key,name,plan:plan==null||!isFinite(plan)?null:Math.round(plan*100)/100,unit,dir,link:link||null});
+  if(role==='spec'){let sess=0,rev=0;for(const [k,p] of Object.entries(s.alloc||{})){const x=M.R[k];if(!x)continue;const n=(+s.hours||0)*((+p||0)/100)*M.load*60/(+x.v.dur||45);const share=x.haveFte>0?((+s.hours||0)*(+p||0)/100/PV('specHours'))/x.haveFte:0;const need=x.sess*share;const t=Math.min(n,need||n);sess+=t;rev+=t*x.p}
+    it('sess','Занятий в месяц',Math.round(sess),'шт','ge');it('load','Загрузка часов',+PV('load'),'%','ge','load');it('rev','Выручка по направлению',Math.round(rev),'сум','ge');it('ret','Удержание клиентов до конца программы',80,'%','ge')}
+  else if(role==='admin'){it('first','Первичных приёмов в месяц (личный план)',Math.ceil(M.first/nA),'шт','ge');it('conv2','Конверсия приём → программа',+PV('conv2'),'%','ge','conv2');it('conv1','Конверсия лид → приём',+PV('conv1'),'%','ge','conv1');it('fill','Заполненность расписания',+PV('load'),'%','ge')}
+  else if(role==='mkt'){it('leads','Лидов в месяц (личный план)',Math.ceil(M.leads/nM),'шт','ge');it('cpl','Стоимость лида',+PV('cpl'),'сум','le','cpl');it('budget','Бюджет на рекламу',Math.round(M.mkt/nM),'сум','le');it('cac','CAC (стоимость клиента)',M.paying?Math.round(M.mkt/M.paying):null,'сум','le')}
+  else if(role==='head'){it('rev','Выручка',Math.round(r),'сум','ge');it('net','Чистая прибыль',Math.round(M.net),'сум','ge');it('margin','Рентабельность',r?M.net/r*100:null,'%','ge');it('fot','ФОТ к выручке',r?(M.T.spec+M.ovhStaff)/r*100:null,'%','le')}
+  else if(role==='fin'){it('budget','Расходы в пределах плана',100,'%','ge');it('ar','Дебиторка старше 30 дней',0,'сум','le');it('report','Отчёт по факту — до числа',5,'дн.','le')}
+  else it('budget','Расходы участка в пределах плана',100,'%','ge');
+  return L}
+const kpiMonth=()=>st.kpiM||TODAY.slice(0,7);
+function kpiItems(s,M,m){const K=kpiStore(),snap=K.snap&&K.snap[m];if(snap&&snap[s.id])return snap[s.id];return (K.cfg&&K.cfg[s.id])||kpiDefs(s,M)}
+const kpiPct=(it,f)=>{if(f==null||f===''||!isFinite(+f))return null;const p=+it.plan,v=+f;if(it.plan==null||!isFinite(p))return null;
+  if(it.dir==='le'){if(v<=p)return 1;return v>0?p/v:null}if(p<=0)return v>0?1.5:1;return v/p};
+const kpiCls=p=>p==null?'':p>=1?'pos':p>=0.8?'warnc':'neg';
+async function kpiSave(fn){const P=JSON.parse(JSON.stringify(st.plan||{}));P.kpi=P.kpi||{};fn(P.kpi);st.plan=P;schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(P)}catch(e){toast(writeErr(e))}}
+const kpiMat=(K,s,M)=>{K.cfg=K.cfg||{};if(!K.cfg[s.id])K.cfg[s.id]=JSON.parse(JSON.stringify(kpiDefs(s,M)));return K.cfg[s.id]};
+const kpiStaff=id=>st.staff[id];
+XACT.kpiMode=b=>{st.kpiMode=b.dataset.id;schedule()};
+XACT.kpiMon=b=>{st.kpiM=b.dataset.id;schedule()};
+XACT.kpiAdd=b=>{const s=kpiStaff(b.dataset.id);if(!s)return;const M=modelCalc();kpiSave(K=>{kpiMat(K,s,M).push({id:'k'+Date.now().toString(36),name:'Новый показатель',plan:null,unit:'',dir:'ge',link:null})})};
+XACT.kpiDel=b=>{const [sid,i]=b.dataset.id.split('|'),s=kpiStaff(sid);if(!s)return;const M=modelCalc();kpiSave(K=>{kpiMat(K,s,M).splice(+i,1)})};
+XACT.kpiReset=b=>{const sid=b.dataset.id;if(st.kpiConf!=='r'+sid){st.kpiConf='r'+sid;toast('Нажмите ещё раз, чтобы вернуть расчётные KPI — ваши правки по этому сотруднику удалятся');setTimeout(()=>{if(st.kpiConf==='r'+sid)st.kpiConf=null},5000);return}st.kpiConf=null;kpiSave(K=>{if(K.cfg)delete K.cfg[sid]})};
+XACT.kpiLock=b=>{const m=b.dataset.id,M=modelCalc();kpiSave(K=>{K.snap=K.snap||{};K.lock=K.lock||{};const o={};for(const s of kpiWork())o[s.id]=JSON.parse(JSON.stringify(kpiItems(s,M,'')));K.snap[m]=o;K.lock[m]=new Date().toISOString()});toast('Месяц зафиксирован: план и факт сохранены и больше не меняются')};
+XACT.kpiUnlock=b=>{const m=b.dataset.id;if(st.kpiConf!=='u'+m){st.kpiConf='u'+m;toast('Нажмите ещё раз, чтобы снять фиксацию месяца');setTimeout(()=>{if(st.kpiConf==='u'+m)st.kpiConf=null},5000);return}st.kpiConf=null;kpiSave(K=>{if(K.lock)delete K.lock[m];if(K.snap)delete K.snap[m]})};
+XACT.kpiApply=async()=>{const O=kpiOver(modelCalc());const keys=Object.keys(O);if(!keys.length){toast('Нет KPI, связанных с финмоделью');return}
+  const P={...(st.plan||{})};for(const k of keys)P[k]=Math.round(O[k]*100)/100;st.plan=P;schedule();try{await st.db.doc('plan/main').set(P);toast('Финмодель обновлена: '+keys.map(k=>KPI_LINK_N[k]).join(', '))}catch(e){toast(writeErr(e))}};
+// средние по команде значения KPI, связанных с параметрами модели
+function kpiOver(M){const acc={};for(const s of kpiWork()){if(s.status==='hire')continue;for(const it of kpiItems(s,M,'')){if(!it.link||it.plan==null||!isFinite(+it.plan))continue;(acc[it.link]??=[]).push(+it.plan)}}
+  const O={};for(const [k,L] of Object.entries(acc)){const a=L.reduce((x,y)=>x+y,0)/L.length;if(Math.abs(a-(+PV(k)||0))>1e-9)O[k]=a}return O}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
+  if(t.dataset.kq){const [sid,i,f]=t.dataset.kq.split('|'),s=kpiStaff(sid);if(!s)return;let v=t.value;
+    if(f==='plan'){const c=String(v).replace(/[\s  %]/g,'').replace(',','.');v=c===''?null:parseFloat(c);if(v!=null&&!isFinite(v)){toast('План — число, например 120 или 15,5');schedule();return}}
+    else if(f==='name'){v=String(v).trim();if(!v){toast('Название не может быть пустым');schedule();return}}
+    const M=modelCalc();kpiSave(K=>{const L=kpiMat(K,s,M);if(L[+i])L[+i][f]=v});return}
+  if(t.dataset.kf){const [m,sid,kid]=t.dataset.kf.split('|');const c=String(t.value).replace(/[\s  %]/g,'').replace(',','.');const v=c===''?null:parseFloat(c);
+    if(v!=null&&!isFinite(v)){toast('Факт — число');schedule();return}
+    kpiSave(K=>{K.fact=K.fact||{};const F=(K.fact[m]??={});const P=(F[sid]??={});if(v==null)delete P[kid];else P[kid]=v})}});
+
 function mdlKpi(M){
-  const work=Object.values(st.staff).filter(s=>s.status==='work'||!s.status||s.status==='hire');
+  const work=kpiWork();
   if(!work.length)return `<section class="panel empty">В оргструктуре никого нет — KPI появятся, когда добавите сотрудников.</section>`;
+  const K=kpiStore(),mode=st.kpiMode||'plan',m=kpiMonth(),locked=!!(K.lock&&K.lock[m]),w=st.canWrite,editPlan=w&&!locked,editFact=w&&!locked;
+  const months=Array.from({length:7},(_,i)=>addMonths(mStart(TODAY),i-5,1).slice(0,7));
+  const F=(K.fact&&K.fact[m])||{};
   const hasMkt=work.some(s=>roleOf(s)==='mkt');
-  return `<section class="panel"><div class="panel-h"><div><h2>KPI сотрудников по плану</h2><div class="note">Считаются из цели, плана продаж и воронки. Роль определяется по должности: руководитель, администратор/менеджер, маркетолог, бухгалтер, остальные — специалисты.</div></div></div>
-   <div class="vacs">${work.sort((a,b)=>String(roleOf(a)).localeCompare(roleOf(b))).map(s=>{const k=kpiFor(s,M);return `<article class="vac"><div class="orgh"><b>${esc(s.pos||'—')}</b><span class="pill done">${ROLE_N[k.role]}</span>${s.status==='hire'?'<span class="pill plan">вакансия</span>':''}</div><div class="orgn">${esc(s.name||'')}</div>
-    <table class="kpit"><tbody>${k.L.map(([l,v])=>`<tr><td>${l}</td><td class="n"><b>${v}</b></td></tr>`).join('')}</tbody></table></article>`}).join('')}</div>
-   ${hasMkt?'':`<p class="note" style="margin:12px 0 0">Маркетолога в штате нет — KPI по лидам (${Math.ceil(M.leads)} в месяц, лид ≤ ${som(PV('cpl'))}) закрепите за руководителем или подрядчиком.</p>`}</section>`;
+  // влияние на общие показатели
+  const O=kpiOver(M),M2=Object.keys(O).length?modelCalc(O):M;
+  const dl=(a,b,u,inv)=>{const d=b-a;if(Math.abs(d)<0.5&&u!=='%')return '<span class="mut">без изменений</span>';if(u==='%'&&Math.abs(d)<0.05)return '<span class="mut">без изменений</span>';const good=inv?d<0:d>0;return `<span class="${good?'pos':'neg'}">${d>0?'+':'−'}${u==='сум'?som(Math.abs(d)):kpiN(Math.abs(d))+(u==='%'?' п.п.':'')}</span>`};
+  const hires=X=>X.hires.reduce((a,x)=>a+x.n,0);
+  const sumKey=(role,key)=>work.filter(s=>roleOf(s)===role&&s.status!=='hire').reduce((a,s)=>{const it=kpiItems(s,M,'').find(x=>x.key===key);return a+(it&&it.plan!=null?+it.plan:0)},0);
+  const cov=(have,need,u)=>`${kpiFmt(have,u)} <span class="mut">из ${kpiFmt(need,u)}</span> <b class="${have+0.5>=need?'pos':'neg'}">${need>0.5?Math.round(have/need*100)+'%':'—'}</b>`;
+  const linkRows=Object.keys(KPI_LINK_N).map(k=>{const a=+PV(k),b=O[k]!=null?O[k]:a,u=k==='cpl'?'сум':'%';return `<tr><td>${KPI_LINK_N[k]}</td><td class="n">${kpiFmt(a,u)}</td><td class="n"><b>${kpiFmt(b,u)}</b></td><td class="n">${dl(a,b,u,k==='cpl')}</td></tr>`}).join('');
+  const outRows=[['Первичных приёмов в месяц',M.first,M2.first,'шт',1],['Лидов в месяц',M.leads,M2.leads,'шт',1],['Бюджет на рекламу в месяц',M.mkt,M2.mkt,'сум',1],['ФОТ специалистов в месяц',M.T.spec,M2.T.spec,'сум',1],['Чистая прибыль в месяц',M.net,M2.net,'сум',0],['Нужно нанять специалистов',hires(M),hires(M2),'шт',1]]
+    .map(([l,a,b,u,inv])=>`<tr><td>${l}</td><td class="n">${kpiFmt(u==='шт'?Math.ceil(a):a,u)}</td><td class="n"><b>${kpiFmt(u==='шт'?Math.ceil(b):b,u)}</b></td><td class="n">${dl(u==='шт'?Math.ceil(a):a,u==='шт'?Math.ceil(b):b,u,inv)}</td></tr>`).join('');
+  let h=`<section class="panel"><div class="panel-h"><div><h2>KPI сотрудников</h2><div class="note">Названия, цифры, знак ≥ / ≤ и единицы можно править. Расчётные KPI берутся из цели и воронки, пока вы их не измените. KPI со значком 🔗 связаны с финмоделью: их изменение сразу пересчитывает общие показатели ниже.</div></div>
+    <div class="acts"><div class="seg" role="group" aria-label="Режим"><button data-act="kpiMode" data-id="plan" aria-pressed="${mode==='plan'}">План</button><button data-act="kpiMode" data-id="fact" aria-pressed="${mode==='fact'}">План и факт</button></div></div></div>`;
+  if(mode==='fact'){h+=`<div class="pfhead" style="margin-bottom:12px"><div class="seg" role="group" aria-label="Месяц">${months.map(x=>`<button data-act="kpiMon" data-id="${x}" aria-pressed="${m===x}">${MONS[+x.slice(5)-1]}${K.lock&&K.lock[x]?' 🔒':''}</button>`).join('')}</div>
+     ${w?(locked?`<span class="note">Зафиксирован ${new Date(K.lock[m]).toLocaleDateString('ru-RU')}</span><button class="btn" data-act="kpiUnlock" data-id="${m}">Снять фиксацию</button>`:`<button class="btn pri" data-act="kpiLock" data-id="${m}">Зафиксировать ${MONS[+m.slice(5)-1]}</button>`):''}</div>`;
+    // кто как выполняет
+    const sc=work.filter(s=>s.status!=='hire').map(s=>{const L=kpiItems(s,M,m),P=F[s.id]||{};const ps=L.map(it=>kpiPct(it,P[it.id])).filter(p=>p!=null);const avg=ps.length?ps.reduce((a,p)=>a+Math.min(p,1.5),0)/ps.length:null;return{s,L,filled:ps.length,avg,miss:L.filter(it=>kpiPct(it,P[it.id])!=null&&kpiPct(it,P[it.id])<1).map(it=>it.name)}}).sort((a,b)=>(b.avg??-1)-(a.avg??-1));
+    const done=sc.filter(x=>x.avg!=null);
+    h+=`<div class="tbl-wrap" style="margin-bottom:16px"><table><thead><tr><th>Сотрудник</th><th>Роль</th><th class="n">Выполнение</th><th class="n">Заполнено</th><th>Не выполнено</th></tr></thead><tbody>
+      ${sc.map(x=>`<tr><td><b>${esc(x.s.name||'—')}</b><div class="mut" style="font-size:12px">${esc(x.s.pos||'')}</div></td><td>${ROLE_N[roleOf(x.s)]}</td><td class="n"><b class="${kpiCls(x.avg)}">${x.avg!=null?Math.round(x.avg*100)+'%':'нет факта'}</b></td><td class="n">${x.filled} из ${x.L.length}</td><td style="white-space:normal">${x.avg==null?'<span class="mut">введите факт в карточке</span>':x.miss.length?esc(x.miss.join(', ')):'<span class="pos">всё выполнено</span>'}</td></tr>`).join('')}
+      <tr class="bal"><td>По команде</td><td></td><td class="n">${done.length?Math.round(done.reduce((a,x)=>a+x.avg,0)/done.length*100)+'%':'—'}</td><td class="n">${done.length} из ${sc.length} чел.</td><td></td></tr></tbody></table></div>
+      <p class="note" style="margin:0 0 14px">Выполнение = факт ÷ план (для «≤» — план ÷ факт), сверх 150% не засчитывается. Итог сотрудника — среднее по его KPI с фактом.</p>`}
+  h+=`<div class="vacs kpiv">${work.sort((a,b)=>String(roleOf(a)).localeCompare(roleOf(b))).map(s=>{const L=kpiItems(s,M,m),D=kpiDefs(s,M),P=F[s.id]||{},own=!!(K.cfg&&K.cfg[s.id]);
+     const ps=L.map(it=>kpiPct(it,P[it.id])).filter(p=>p!=null),avg=ps.length?ps.reduce((a,p)=>a+Math.min(p,1.5),0)/ps.length:null;
+     const rows=L.map((it,i)=>{const d=it.key&&D.find(x=>x.key===it.key),pct=kpiPct(it,P[it.id]),q=f=>`data-kq="${s.id}|${i}|${f}"`;
+       const auto=d&&d.plan!=null&&it.plan!=null&&Math.abs(+d.plan-(+it.plan))>0.005?`<div class="mut kpi-auto">по модели: ${kpiFmt(d.plan,it.unit)}</div>`:'';
+       return `<tr><td class="kpi-name">${editPlan?`<input class="kpi-in" ${q('name')} value="${esc(it.name)}" aria-label="Название показателя">`:esc(it.name)}${it.link?` <span title="Связан с финмоделью: ${KPI_LINK_N[it.link]}">🔗</span>`:''}${auto}</td>
+        <td class="kpi-dir">${editPlan?`<select ${q('dir')} aria-label="Условие"><option value="ge" ${it.dir!=='le'?'selected':''}>≥</option><option value="le" ${it.dir==='le'?'selected':''}>≤</option></select>`:(it.dir==='le'?'≤':'≥')}</td>
+        <td class="n">${editPlan?`<input class="kpi-in kpi-num" ${q('plan')} inputmode="decimal" value="${it.plan==null?'':kpiN(+it.plan)}" placeholder="план" aria-label="План">`:`<b>${kpiFmt(it.plan,it.unit)}</b>`}</td>
+        <td>${editPlan?`<select ${q('unit')} aria-label="Единица">${KPI_UNITS.concat(KPI_UNITS.includes(it.unit)?[]:[it.unit]).map(u=>`<option value="${esc(u)}" ${u===(it.unit||'')?'selected':''}>${u||'—'}</option>`).join('')}</select>`:esc(it.unit||'')}</td>
+        ${mode==='fact'?`<td class="n">${editFact?`<input class="kpi-in kpi-num" data-kf="${m}|${s.id}|${it.id}" inputmode="decimal" value="${P[it.id]==null?'':kpiN(+P[it.id])}" placeholder="факт" aria-label="Факт">`:kpiFmt(P[it.id],it.unit)}</td><td class="n"><b class="${kpiCls(pct)}">${pct==null?'—':Math.round(pct*100)+'%'}</b></td>`:''}
+        ${editPlan?`<td><button class="ic" data-act="kpiDel" data-id="${s.id}|${i}" aria-label="Удалить показатель" title="Удалить">✕</button></td>`:''}</tr>`}).join('');
+     return `<article class="vac"><div class="orgh"><b>${esc(s.pos||'—')}</b><span class="pill done">${ROLE_N[roleOf(s)]}</span>${s.status==='hire'?'<span class="pill plan">вакансия</span>':''}${own?'<span class="pill">изменено вручную</span>':''}${mode==='fact'&&avg!=null?`<span class="pill ${avg>=1?'done':avg>=0.8?'plan':'bad'}">выполнение ${Math.round(avg*100)}%</span>`:''}</div><div class="orgn">${esc(s.name||'')}</div>
+      <table class="kpit"><thead><tr><th>Показатель</th><th></th><th class="n">План</th><th>Ед.</th>${mode==='fact'?'<th class="n">Факт</th><th class="n">%</th>':''}${editPlan?'<th></th>':''}</tr></thead><tbody>${rows}</tbody></table>
+      ${editPlan?`<div class="kpi-acts"><button class="btn sm" data-act="kpiAdd" data-id="${s.id}">+ Показатель</button>${own?`<button class="btn sm" data-act="kpiReset" data-id="${s.id}">Вернуть расчётные</button>`:''}</div>`:''}</article>`}).join('')}</div>
+   ${hasMkt?'':`<p class="note" style="margin:12px 0 0">Маркетолога в штате нет — KPI по лидам (${Math.ceil(M.leads)} в месяц, лид ≤ ${som(PV('cpl'))}) закрепите за руководителем или подрядчиком: добавьте показатель в его карточку.</p>`}</section>`;
+  h+=`<section class="panel"><div class="panel-h"><div><h2>Как KPI меняют общие показатели</h2><div class="note">Для связанных KPI 🔗 берётся среднее по команде (без вакансий) и подставляется в финмодель вместо её вводных. Остальное считается заново.</div></div>
+    ${w&&Object.keys(O).length?'<div class="acts"><button class="btn pri" data-act="kpiApply">Применить KPI в финмодель</button></div>':''}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Параметр</th><th class="n">В финмодели</th><th class="n">По KPI</th><th class="n">Изменение</th></tr></thead><tbody>${linkRows}
+      <tr class="bal"><td colspan="4">Что получается</td></tr>${outRows}</tbody></table></div>
+    <h3 class="spl-h">Покрывают ли личные планы потребность</h3>
+    <div class="tbl-wrap"><table><thead><tr><th>Показатель</th><th class="n">Сумма личных планов из потребности</th></tr></thead><tbody>
+      <tr><td>Первичные приёмы (администраторы)</td><td class="n">${cov(sumKey('admin','first'),Math.ceil(M2.first),'шт')}</td></tr>
+      <tr><td>Занятия (специалисты)</td><td class="n">${cov(sumKey('spec','sess'),Math.round(M2.T.sess),'шт')}</td></tr>
+      <tr><td>Выручка по направлениям (специалисты)</td><td class="n">${cov(sumKey('spec','rev'),M2.T.rev,'сум')}</td></tr>
+      <tr><td>Лиды (маркетинг)</td><td class="n">${hasMkt?cov(sumKey('mkt','leads'),Math.ceil(M2.leads),'шт'):'<span class="mut">маркетолога нет</span>'}</td></tr></tbody></table></div>
+    ${Object.keys(O).length?'':'<p class="note" style="margin:10px 0 0">Связанные KPI совпадают с финмоделью — общие показатели не меняются. Измените, например, конверсию у администраторов, и здесь появится разница.</p>'}</section>`;
+  return h;
 }
 
 /* ---------- сохранение полей модели ---------- */
@@ -5106,8 +5205,9 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='1.6';
+const NK_VERSION='1.7';
 const NK_CHANGES=[
+  ['1.7','30.11.2026',['KPI сотрудников: можно менять названия, цифры, знак ≥ / ≤ и единицы, добавлять и удалять показатели','Связанные KPI (конверсии, загрузка, цена лида) сразу пересчитывают общие показатели: лиды, приёмы, рекламу, ФОТ, прибыль, найм','Режим «План и факт»: факт по месяцам, % выполнения у каждого и рейтинг «кто как выполняет»','Фиксация месяца: план и факт сохраняются и больше не меняются']],
   ['1.6','30.11.2026',['«Прибыльность услуг»: если данных не хватает, вместо числа — «Недостаточно данных» и объяснение по каждому показателю и каждой услуге','Блок «Проверка данных»: выручка, себестоимость, прибыль — что есть, чего нет и как это влияет','План больше не подставляет полную мощность вместо плана продаж','Выручка и прибыль считаются без НДС']],
   ['1.5','30.11.2026',['Новая вкладка «Цель 33/33/33» в блоке «HR и эффективность»: доли учредителям, ФОТ и расходам от выручки без НДС','Точка безубыточности по утверждённым и ожидаемым окладам','Воронка: лиды, консультации, курсы и выручка при цели и при вашем сценарии','Сколько нужно специалистов (норма 12 занятий в день) и админов','ФОТ по штатке с утверждёнными и ожидаемыми окладами, факт 2026 по месяцам']],
   ['1.4','26.11.2026',['Кнопка «Всё в Excel» в заголовке каждой вкладки: все таблицы и показатели одним файлом','Итоги в таблицах — формулами СУММ','Финмодель в Excel целиком на формулах: меняете цель, конверсию, оклады — пересчитываются продажи, маркетинг, ФОТ, P&L и цены','Лист «Штат и ФОТ» с галочками 1/0 и формулами']],
