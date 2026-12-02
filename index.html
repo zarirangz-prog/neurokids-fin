@@ -4592,7 +4592,7 @@ function vProfit(){
 
 
 /* =================== Цель 33/33/33: доли, безубыточность, воронка, штат =================== */
-const SPL_DEF={target:5e9,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
+const SPL_DEF={target:8.4e9,tdRev:null,tdCons:34,tdKids:null,s2Cons:100,s2Conv:30,s2Pkg:19333333,s2Oth:0,s3Rev:700000000,s3Conv:30,s3Oth:0,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
   pC:450000,pD:750000,p1:20467790,p2:11696760,oth:2,c0:15,cD:83,c1:30,r2:53,r3:25,cpl:2.5,s1:80.64,s2:39.32,norm:12,days:22,load:100,adm:450,rec:1,
   xD:300000,m1:128100,m2:60800,acq:1.2,f1:45144000,f2:2500000,f3:650000,f4:400000,f5:7000000,f6:1500000,f7:6192373,scen:100,factFot:1444000000,factFotM:10};
 // ФИО, должность, утверждённый оклад, ожидаемый оклад, соцналог, роль (spec / adm / other)
@@ -4647,6 +4647,27 @@ function splCalc(){
 }
 
 XACT.splSec=b=>{st.splSec=b.dataset.id;schedule()};
+async function splSet(path,v){const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));let o=S;for(let i=0;i<path.length-1;i++){if(!o[path[i]]||typeof o[path[i]]!=='object')o[path[i]]={};o=o[path[i]]}const last=path[path.length-1];if(v==null)delete o[last];else o[last]=v;st.plan={...(st.plan||{}),split:S};schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(st.plan)}catch(err){toast(writeErr(err))}}
+XACT.splTarget=()=>{if(!st.canWrite)return;splSet(['p','target'],Math.round(SV('s3Rev')*12));toast('Цель года: '+mln(SV('s3Rev')*12))};
+/* три ступени: сегодня → промежуточная → цель */
+function splStages(R){const P=SV,pc=k=>P(k)/100,vat=pc('vat'),turn=R.turn,trate=pc('tax'),ptax=turn?0:trate,socR=pc('soc'),c0=Math.max(0.001,pc('c0'));
+  let F=null;try{F=factRev()}catch(e){}const by={};if(F&&F.by)for(const [m,v] of Object.entries(F.by))if(m.startsWith('2026'))by[m]=v;if(Object.keys(by).length<3)Object.assign(by,SPL_REV26);
+  const ms=Object.keys(by).sort(),factAvg=ms.length?ms.reduce((a,m)=>a+by[m],0)/ms.length:0,last3=ms.slice(-3),avg3=last3.length?last3.reduce((a,m)=>a+by[m],0)/last3.length:0;
+  const st_=R.staff.filter(x=>x.on),k=x=>1+(x.soc?socR:0);
+  const sum=(f,arr)=>arr.reduce((a,x)=>a+f(x),0);
+  const oth=st_.filter(x=>x.role==='other'),sp=st_.filter(x=>x.role==='spec'),ad=st_.filter(x=>x.role==='adm');
+  const avg=(arr,f)=>arr.length?sum(f,arr)/arr.length:0;
+  const base={a:sum(x=>x.a*k(x),oth),e:sum(x=>x.e*k(x),oth)},spA=avg(sp,x=>x.a*k(x))||6500000*(1+socR),spE=avg(sp,x=>x.e*k(x))||10000000*(1+socR),adA=avg(ad,x=>x.a*k(x))||6500000*(1+socR),adE=avg(ad,x=>x.e*k(x))||8000000*(1+socR);
+  const mk=(name,rev,cons,kids,staffNow)=>{const leads=cons/c0,adv=leads*P('cpl')*P('usdAd'),sess=kids*P('s1'),spec=staffNow?R.specNow:(R.cap>0?Math.ceil(sess/R.cap-1e-9):0),adm=staffNow?R.admNow:Math.ceil(leads/Math.max(1,P('adm'))-1e-9)+P('rec');
+    const fotA=staffNow?R.fa:base.a+spec*spA+adm*adA,fotE=staffNow?R.fe:base.e+spec*spE+adm*adE;
+    const net=rev/(1+vat),tT=turn?net*trate:0,opex=R.fix+adv+kids*P('m1')+cons*pc('cD')*P('xD')+rev*pc('acq')+tT;
+    const prof=fot=>{const pbt=net-fot-opex;return{pbt,np:pbt>0?pbt*(1-ptax):pbt}};
+    return{name,rev,cons,leads,adv,kids,sess,spec,adm,fotA,fotE,net,opex,pa:prof(fotA),pe:prof(fotE),pkg:kids?rev/kids:0}};
+  const tdRev=P('tdRev')||factAvg,tdCons=P('tdCons'),tdKids=P('tdKids')!=null&&SPL().p&&SPL().p.tdKids!=null?P('tdKids'):tdCons*pc('c1');
+  const s2Kids=P('s2Cons')*pc('s2Conv'),s2Rev=s2Kids*P('s2Pkg')+P('s2Oth');
+  const s3Kids=Math.max(0,(P('s3Rev')-P('s3Oth'))/Math.max(1,P('s2Pkg'))),s3Cons=s3Kids/Math.max(0.001,pc('s3Conv'));
+  return{factAvg,avg3,ms,cols:[mk('Сегодня',tdRev,tdCons,tdKids,true),mk('Промежуточная',s2Rev,P('s2Cons'),s2Kids,false),mk('Цель',P('s3Rev'),s3Cons,s3Kids,false)]};
+}
 function vSplit(){
   if(!st.loaded.has('plan'))return `<div class="panel empty">Загружаю модель…</div>`;
   const R=splCalc(),P=SV,w=st.canWrite,dis=w?'':'disabled';
@@ -4658,8 +4679,8 @@ function vSplit(){
   const row=(l,a,b,note,cls)=>`<tr class="${cls||''}"><td>${l}</td><td class="n">${a}</td><td class="n">${b}</td><td class="spl-note">${note||''}</td></tr>`;
   const tbl=(h,body)=>`<div class="tbl-wrap"><table><thead><tr><th>Показатель</th><th class="n">${h[0]}</th><th class="n">${h[1]}</th><th>Как считается</th></tr></thead><tbody>${body}</tbody></table></div>`;
   const bad=v=>v>0.5?'neg':'';
-  const sec=st.splSec||'thirds';
-  const SEC=[['thirds','Доли 33/33/33'],['be','Безубыточность'],['funnel','Воронка и штат'],['fot','ФОТ по штатке'],['fact','Факт 2026'],['inputs','Вводные']];
+  const sec=st.splSec||'stages';
+  const SEC=[['stages','Сегодня → 580 → 700'],['thirds','Доли 33/33/33'],['be','Безубыточность'],['funnel','Воронка и штат'],['fot','ФОТ по штатке'],['fact','Факт 2026'],['inputs','Вводные']];
 
   let h=`<div class="kpis">
    <div class="kpi"><h3>Учредителям в месяц</h3><div class="v">${mln(R.npF)}</div><div class="s">в месяц при цели ${mln(P('target'))} · ${mln(R.npF*12)} в год</div></div>
@@ -4667,6 +4688,45 @@ function vSplit(){
    <div class="kpi ${R.fa>R.W?'bad':''}"><h3>ФОТ к лимиту 33%</h3><div class="v ${R.fa>R.W?'neg':''}">${P0(R.fa/R.netM)}</div><div class="s">утверждённые оклады · с ожидаемыми ${P0(R.fe/R.netM)}</div></div>
    <div class="kpi"><h3>При цели нужно</h3><div class="v">${Math.ceil(R.T.leads)} лидов</div><div class="s">${N1(R.T.C)} консультаций · ${R.T.spec} специалистов · ${R.T.adm} админа в месяц</div></div></div>`;
   h+=`<div class="mdlsteps" style="margin-top:14px">${SEC.map(([k,l],i)=>`<button data-act="splSec" data-id="${k}" aria-pressed="${sec===k}"><span>${i+1}</span>${l}</button>`).join('')}</div>`;
+
+  if(sec==='stages'){
+    const G=splStages(R),C=G.cols,pcv=v=>v==null||!isFinite(v)?'—':(Math.round(v*1000)/10).toString().replace('.',',')+'%';
+    const r3=(l,f,note,cls)=>`<tr class="${cls||''}"><td>${l}</td>${C.map(c=>`<td class="n">${f(c)}</td>`).join('')}<td class="spl-note">${note||''}</td></tr>`;
+    const sh=(v,c,lim)=>`<span class="${v/c.net>lim/100+0.0005?'neg':''}">${pcv(c.net?v/c.net:null)}</span>`;
+    const body=
+      r3('<b>Выручка в месяц</b>',c=>`<b>${M(c.rev)}</b>`,'сегодня — средняя по факту; промежуточная — дети × цена пакета','spl-hl')+
+      r3('Выручка в год',c=>M(c.rev*12),'')+
+      r3('Рост к сегодняшнему дню',c=>C[0].rev?'×'+N1(c.rev/C[0].rev):'—','')+
+      r3('<b>Консультаций в месяц</b>',c=>`<b>${N1(c.cons)}</b>`,'факт янв–авг 2026 — около 34')+
+      r3('Лидов в месяц',c=>som(Math.ceil(c.leads)),`консультации ÷ конверсия ${N1(P('c0'))}%`)+
+      r3('Реклама в месяц',c=>M(c.adv),`лиды × $${N1(P('cpl'))}`)+
+      r3('<b>Детей на пакете в месяц</b>',c=>`<b>${N1(c.kids)}</b>`,'консультации × конверсия в пакет','spl-hl')+
+      r3('Выручка на одного ребёнка',c=>M(c.pkg),'')+
+      r3('Занятий в месяц',c=>som(c.sess),`${N1(P('s1'))} занятий на пакет`)+
+      r3('<b>Специалистов</b>',c=>`<b>${c.spec}</b>`,`сегодня — в штатке; дальше — нужно при ${som(R.cap)} занятиях на человека`,'spl-hl')+
+      r3('<b>Админов</b>',c=>`<b>${c.adm}</b>`,'')+
+      r3('<b>ФОТ, нынешние оклады</b>',c=>`<b>${M(c.fotA)}</b>`,'руководство и сервис как в штатке + нужные специалисты и админы по средним окладам')+
+      r3('&nbsp;&nbsp;доля выручки (норма 33%)',c=>sh(c.fotA,c,P('shW')),'')+
+      r3('<b>ФОТ, ожидаемые оклады</b>',c=>`<b>${M(c.fotE)}</b>`,'колонка «Ожидаемый оклад» во вкладке «ФОТ по штатке»')+
+      r3('&nbsp;&nbsp;доля выручки (норма 33%)',c=>sh(c.fotE,c,P('shW')),'')+
+      r3('<b>Оперативные расходы</b>',c=>`<b>${M(c.opex)}</b>`,'постоянные + реклама + невролог + материалы + эквайринг'+(R.turn?' + налог с оборота':''))+
+      r3('&nbsp;&nbsp;доля выручки (норма 33%)',c=>sh(c.opex,c,P('shO')),'')+
+      r3('<b>Прибыль учредителям, нынешние оклады</b>',c=>`<b class="${c.pa.np<0?'neg':''}">${M(c.pa.np)}</b>`,R.turn?'':'после налога на прибыль','spl-hl')+
+      r3('&nbsp;&nbsp;доля выручки (цель 33%)',c=>pcv(c.net?c.pa.pbt/c.net:null),'')+
+      r3('<b>Прибыль учредителям, ожидаемые оклады</b>',c=>`<b class="${c.pe.np<0?'neg':''}">${M(c.pe.np)}</b>`,'','spl-hl')+
+      r3('&nbsp;&nbsp;доля выручки (цель 33%)',c=>pcv(c.net?c.pe.pbt/c.net:null),'')+
+      r3('Учредителям в год (ожидаемые оклады)',c=>M(c.pe.np*12),'');
+    const [T0,T1,T2]=C;const msg=[];
+    msg.push(`Сегодня центр зарабатывает около <b>${mln(T0.rev)}</b> в месяц${P('tdRev')?'':` (среднее по фактическим месяцам 2026; за последние 3 месяца — ${mln(G.avg3)})`}.`);
+    msg.push(`Промежуточная ступень: ${N1(T1.cons)} консультаций × ${N1(P('s2Conv'))}% = <b>${N1(T1.kids)} детей на пакете</b> → <b>${mln(T1.rev)}</b> в месяц. Для этого нужно ${T1.spec} специалистов и ${T1.adm} админа, ФОТ ${mln(T1.fotA)} по нынешним окладам или ${mln(T1.fotE)} по ожидаемым.`);
+    msg.push(`Цель <b>${mln(T2.rev)}</b> в месяц (${mln(T2.rev*12)} в год): ${N1(T2.kids)} детей, ${N1(T2.cons)} консультаций и ${som(Math.ceil(T2.leads))} лидов в месяц, ${T2.spec} специалистов. Учредителям — ${mln(T2.pe.np)} в месяц при ожидаемых окладах.`);
+    const tgtNote=Math.abs(P('target')-P('s3Rev')*12)>1e6?`<div class="banner" style="margin-top:12px"><span>Цель года во вводных — ${mln(P('target'))}, а здесь — ${mln(P('s3Rev')*12)}. Остальные разделы считают от цели во вводных.</span><span class="sp"></span>${w?`<button class="btn" data-act="splTarget">Поставить цель ${mln(P('s3Rev')*12)}</button>`:''}</div>`:'';
+    h+=`<section class="panel"><div class="panel-h"><div><h2>Где мы сейчас и куда идём</h2><div class="note">Три ступени: сегодняшние средние показатели, промежуточная цель на пакете и цель года. Меняйте цифры в полях ниже — таблица пересчитается и сохранится.</div></div></div>
+      <div class="spl-grid">${inp('tdRev','Сегодня: выручка в месяц',`пусто — среднее по факту ${som(Math.round(G.factAvg))}`)}${inp('tdCons','Сегодня: консультаций в месяц','')}${inp('s2Cons','Промежуточная: консультаций в месяц','')}${inp('s2Conv','Промежуточная: конверсия консультация → пакет','',1)}${inp('s2Pkg','Цена пакета на ребёнка','из вашего расчёта: 580 млн ÷ 30 детей')}${inp('s2Oth','Прочая выручка в месяц','консультации, разовые занятия — если считаете отдельно')}${inp('s3Rev','Цель: выручка в месяц','')}${inp('s3Conv','Цель: конверсия консультация → пакет','',1)}</div>
+      ${tgtNote}
+      <div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Показатель</th>${C.map(c=>`<th class="n">${c.name}</th>`).join('')}<th>Как считается</th></tr></thead><tbody>${body}</tbody></table></div>
+      <div class="note k" style="margin-top:12px">${msg.join(' ')}</div></section>`;
+  }
 
   if(sec==='thirds'){
     const body=
