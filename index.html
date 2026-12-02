@@ -2,6 +2,7 @@
 .off-list{margin-top:10px;padding:10px 12px;border:1px dashed var(--line-2);border-radius:var(--r);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.off-list .note{flex-basis:100%;margin:0}
 .off-i{display:inline-flex;gap:6px;align-items:center;padding:3px 8px;background:var(--sunk);border-radius:999px}
 .kpis-pf{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.dq-fix{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 4px}.dq-fix label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ink,#000)}.dq-in{background:#fff7cc;border:1px solid #e3c200;border-radius:6px;padding:4px 6px;font:inherit;min-width:110px}.spl-txt{width:100%;min-width:140px;padding:4px 6px;border:1px solid var(--line,#ddd);border-radius:6px;font:inherit}
 .kpis-pf .tp,.kpis-pf .tf{display:flex;flex-direction:column;gap:1px;margin-top:6px}.kpis-pf .tf{border-top:1px dashed var(--line-2);padding-top:7px;margin-top:8px}
 .kpis-pf .tl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}.kpis-pf b{font-size:19px}.kpis-pf .mut{font-size:12px}.kpis-pf .tw{font-size:12px;color:var(--muted)}
 .pf-expl{margin:12px 0 0}.expl{display:grid;grid-template-columns:minmax(140px,190px) 1fr;gap:8px 16px;margin:6px 0 0;font-size:13px}.expl dt{font-weight:600}.expl dd{margin:0;color:var(--ink-2)}
@@ -4508,7 +4509,8 @@ function prChecks(C,rows,isCur,SR,sel){
       else if(!v.cat)I.push({ind:'Выручка',lvl:'nodata',text:'услуга не привязана к статье выручки, а журнал занятий за месяц не заполнен'})
       else if(!x.rev)I.push({ind:'Выручка',lvl:'empty',text:'по статье услуги нет поступлений за месяц'})}
     const used=x.vol>0||(r.volSrc==='cap'&&r.cap>=1)||(!isCur&&x.rev>0.5);
-    if(used&&r.staff<0.5&&!st.staffDenied)I.push({ind:'Специалисты',lvl:'nodata',text:'ни у одного сотрудника нет доли времени на эту услугу — зарплата специалистов и накладные на неё не посчитаны'});
+    if(used&&r.staff<0.5&&v.noStaff)I.push({ind:'Специалисты',lvl:'warn',text:'ведёт руководство — отдельной зарплаты специалиста нет, накладные на услугу не распределяются'});
+    else if(used&&r.staff<0.5&&!st.staffDenied)I.push({ind:'Специалисты',lvl:'nodata',text:'ни у одного сотрудника нет доли времени на эту услугу — зарплата специалистов и накладные на неё не посчитаны'});
     if(used&&(v.mat==null||v.mat===''))I.push({ind:'Материалы',lvl:'warn',text:'расход материалов не указан — считается 0'});
     if(used&&!(+v.dur))I.push({ind:'Мощность',lvl:'warn',text:'не указана длительность — для мощности взято 45 минут'});
     x.noRev=I.some(i=>i.ind==='Выручка'&&i.lvl==='nodata');x.noCost=I.some(i=>i.ind==='Специалисты'&&i.lvl==='nodata');x.empty=I.some(i=>i.lvl==='empty')&&!x.noRev;
@@ -4519,6 +4521,18 @@ function prChecks(C,rows,isCur,SR,sel){
 const prVat=()=>{const p=st.plan&&st.plan.split&&st.plan.split.p;const v=p&&p.vat!=null?+p.vat:(+PV('vat')||0);return isFinite(v)?v/100:0};
 const pcS=v=>(Math.round(v*1000)/10).toString().replace('.',',')+'%';
 
+const prFixField=(v,f,lab)=>st.canWrite?`<span class="dq-fix"><label>${lab} <input class="dq-in" data-svf="${esc(v.id)}.${f}" type="text" inputmode="decimal" value="${v[f]!=null&&v[f]!==''?som(+v[f]):''}" placeholder="впишите"></label></span>`:'';
+const prFixRev=v=>st.canWrite?`<span class="dq-fix">${!(+v.price)?prFixField(v,'price','Цена, сум'):''}${prFixField(v,'plan','План продаж в месяц')}<button class="btn sm" data-act="mixOff" data-id="${esc(v.id)}">Убрать из плана</button></span>`:'';
+const prFixStaff=v=>{if(!st.canWrite)return '';const sp=Object.values(st.staff||{}).filter(s=>s.kind!=='ovh'&&staffOn(s,'now',costMonth()));
+  return `<span class="dq-fix"><label>Кто ведёт <select class="dq-in" data-alsel="${esc(v.id)}"><option value="">— сотрудник —</option>${sp.map(s=>`<option value="${esc(s.id)}">${esc((s.name||'')+(s.pos?' · '+s.pos:''))}</option>`).join('')}</select></label><label>доля времени, % <input class="dq-in" data-alpct="${esc(v.id)}" type="text" inputmode="decimal" placeholder="например 20"></label><button class="btn sm" data-act="prAlloc" data-id="${esc(v.id)}">Назначить</button><button class="btn sm" data-act="prNoStaff" data-id="${esc(v.id)}">Ведёт руководство</button></span>`};
+XACT.prAlloc=async b=>{const id=b.dataset.id,box=b.closest('.dq-fix'),sid=box&&box.querySelector('[data-alsel]').value,p=num(box&&box.querySelector('[data-alpct]').value);
+  if(!sid||!(p>0)){toast('Выберите сотрудника и долю времени');return}const s=st.staff[sid];if(!s)return;const alloc={...(s.alloc||{}),[id]:p};
+  const tot=Object.values(alloc).reduce((a,x)=>a+(+x||0),0);if(tot>100.5){toast(`У сотрудника доли в сумме ${Math.round(tot)}% — уменьшите другие доли в оргструктуре`);return}
+  try{await st.db.collection('staff').doc(sid).update({alloc,updatedAt:new Date().toISOString()});s.alloc=alloc;schedule();toast('Доля времени сохранена')}catch(e){toast(writeErr(e))}};
+XACT.prNoStaff=async b=>{const v=st.services[b.dataset.id];if(!v)return;try{await st.db.collection('services').doc(v.id).update({noStaff:true});v.noStaff=true;schedule();toast('Отмечено: услугу ведёт руководство')}catch(e){toast(writeErr(e))}};
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.svf||!st.canWrite||!st.db)return;const [id,f]=t.dataset.svf.split('.');const v=st.services[id];if(!v)return;
+  const c=String(t.value).replace(/[\s\u00a0\u202f]/g,'').replace(',','.');const x=c===''?null:parseFloat(c);if(x!=null&&(!isFinite(x)||x<0)){toast('Введите число');return}
+  try{await st.db.collection('services').doc(id).update({[f]:x});v[f]=x;schedule();toast('Сохранено')}catch(err){toast(writeErr(err))}});
 function vProfit(){
   if(!COST_COLS.every(k=>st.loaded.has(k)))return `<div class="panel empty">Загружаю данные…</div>`;
   const cur=costMonth(),months=Array.from({length:6},(_,i)=>addMonths(mStart(TODAY),i-5,1).slice(0,7)).filter(m=>m>='2026-01');
@@ -4555,11 +4569,11 @@ function vProfit(){
   const svcIss=act.concat(rows.filter(x=>x.empty&&x.cost<0.5)).filter(x=>x.iss.length);
   h+=`<section class="panel"><div class="panel-h"><div><h2>Проверка данных ${allOK?'<span class="pill">расчёт полный</span>':'<span class="pill bad">недостаточно данных</span>'}</h2><div class="note">Что система знает, чего не хватает и как это влияет на каждый показатель. Красное — показатель не считается, жёлтое — считается, но с допущением.</div></div></div>
    <div class="dq">
-    <div><h3>Выручка</h3><ul>${revOK?li('Данных достаточно.','ok'):''}${K.G.filter(g=>g.ind==='Выручка').map(g=>li(g.text,g.lvl)).join('')}${act.filter(x=>x.noRev).map(x=>li(`<b>${esc(x.v.name)}</b>: ${x.iss.filter(i=>i.ind==='Выручка').map(i=>i.text).join('; ')}`,'nodata')).join('')}</ul></div>
-    <div><h3>Себестоимость</h3><ul>${costOK?li('Данных достаточно.','ok'):''}${K.G.filter(g=>g.ind!=='Выручка'&&g.ind!=='Прибыль').map(g=>li(`<b>${g.ind}:</b> ${g.text}`,g.lvl)).join('')}${act.filter(x=>x.noCost).map(x=>li(`<b>${esc(x.v.name)}</b>: ${x.iss.filter(i=>i.ind==='Специалисты').map(i=>i.text).join('; ')}`,'nodata')).join('')}</ul></div>
+    <div><h3>Выручка</h3><ul>${revOK?li('Данных достаточно.','ok'):''}${K.G.filter(g=>g.ind==='Выручка').map(g=>li(g.text,g.lvl)).join('')}${act.filter(x=>x.noRev).map(x=>li(`<b>${esc(x.v.name)}</b>: ${x.iss.filter(i=>i.ind==='Выручка').map(i=>i.text).join('; ')}${prFixRev(x.v)}`,'nodata')).join('')}</ul></div>
+    <div><h3>Себестоимость</h3><ul>${costOK?li('Данных достаточно.','ok'):''}${K.G.filter(g=>g.ind!=='Выручка'&&g.ind!=='Прибыль').map(g=>li(`<b>${g.ind}:</b> ${g.text}`,g.lvl)).join('')}${act.filter(x=>x.noCost).map(x=>li(`<b>${esc(x.v.name)}</b>: ${x.iss.filter(i=>i.ind==='Специалисты').map(i=>i.text).join('; ')}${prFixStaff(x.v)}`,'nodata')).join('')}${K.G.some(g=>g.ind==='Накладные')&&st.canWrite?li('<button class="btn sm" data-act="ciNew">+ Добавить расход</button> <button class="btn sm" data-act="tab" data-id="org">Открыть оргструктуру</button>','warn'):''}</ul></div>
     <div><h3>Прибыль</h3><ul>${li(allOK?'Считается: выручка без НДС минус полная себестоимость.':'Не считается, пока не закрыты красные пункты по выручке и себестоимости.',allOK?'ok':'nodata')}${K.G.filter(g=>g.ind==='Прибыль').map(g=>li(g.text,g.lvl)).join('')}</ul></div>
    </div>
-   ${svcIss.length?`<details class="dq-more"><summary>Замечания по каждой услуге (${svcIss.length})</summary><ul>${svcIss.map(x=>`<li><b>${esc(x.v.name)}</b><ul>${x.iss.map(i=>li(`${i.ind}: ${i.text}`,i.lvl==='empty'?'warn':i.lvl)).join('')}</ul></li>`).join('')}</ul></details>`:''}
+   ${svcIss.length?`<details class="dq-more" open><summary>Замечания по каждой услуге (${svcIss.length}) — данные можно вписать прямо здесь</summary><ul>${svcIss.map(x=>`<li><b>${esc(x.v.name)}</b><ul>${x.iss.map(i=>li(`${i.ind}: ${i.text}${i.ind==='Материалы'?prFixField(x.v,'mat','Материалы на занятие, сум'):i.ind==='Мощность'?prFixField(x.v,'dur','Длительность, минут'):i.ind==='Выручка'?prFixRev(x.v):i.ind==='Специалисты'&&i.lvl==='nodata'?prFixStaff(x.v):''}`,i.lvl==='empty'?'warn':i.lvl)).join('')}</ul></li>`).join('')}</ul></details>`:''}
    ${!allOK&&good.length?`<p class="note" style="margin:12px 0 0">Посчитано только по ${plur(good.length,'услуге','услугам','услугам')} с полными данными: выручка без НДС ${som(sum(good,'net'))}, себестоимость ${som(sum(good,'cost'))}, прибыль ${sum(good,'P')<0?'−':''}${som(Math.abs(sum(good,'P')))}. Это не итог по центру.</p>`:''}</section>`;
   const mx=Math.max(1,...good.map(x=>Math.abs(x.P)));
   const cell=(ok,v)=>ok?som(v):'<span class="nd">нет данных</span>';
@@ -4620,16 +4634,20 @@ const SPL_STAFF=[
 // выручка 2026 из 1С (с НДС), если в системе ещё нет фактических операций
 const SPL_REV26={'2026-01':410050000,'2026-02':460626000,'2026-03':294285000,'2026-04':328220000,'2026-05':308046000,'2026-06':304447500,'2026-07':241834000,'2026-08':235359000,'2026-09':125619000,'2026-10':159150000};
 const SPL=()=>(st.plan&&st.plan.split)||{};
-const SV=k=>{const v=SPL().p&&SPL().p[k];if(v!=null&&v!=='')return +v;if(k==='vat'||k==='tax')return +PV(k)||0;return SPL_DEF[k]};
+const SV=k=>{if(k==='cD'||k==='xD'||k==='pD')return 0;const v=SPL().p&&SPL().p[k];if(v!=null&&v!=='')return +v;if(k==='vat'||k==='tax')return +PV(k)||0;return SPL_DEF[k]};
 const splTurn=()=>PV('taxMode')==='turn';
-const splStaff=()=>SPL_STAFF.map((r,i)=>{const o=(SPL().staff||{})[i]||{};return{i,name:r[0],pos:r[1],a:o.a!=null?+o.a:r[2],e:o.e!=null?+o.e:r[3],soc:r[4],role:r[5],on:o.on!=null?!!+o.on:true}});
+const splStaff=()=>{const L=SPL().staffL;if(Array.isArray(L))return L.map((o,i)=>({i,name:o.name||'',pos:o.pos||'',a:+o.a||0,e:+o.e||0,soc:+o.soc?1:0,role:o.role||'other',on:o.on==null?true:!!+o.on}));return splStaff0()};
+const splMat=()=>splStaff().map(x=>({name:x.name,pos:x.pos,a:x.a,e:x.e,soc:x.soc,role:x.role,on:x.on?1:0}));
+const SPL_FIXDEF=[['Аренда','f1'],['Коммунальные','f2'],['Интернет и связь','f3'],['ККМ, страховка, медосмотр','f4'],['Сторонние услуги','f5'],['Методические материалы','f6'],['Амортизация','f7']];
+const splFixL=()=>{const L=SPL().fixL;if(Array.isArray(L))return L.map(o=>({n:o.n||'',v:+o.v||0}));return SPL_FIXDEF.map(([n,k])=>({n,v:SV(k)}))};
+const splStaff0=()=>SPL_STAFF.map((r,i)=>{const o=(SPL().staff||{})[i]||{};return{i,name:r[0],pos:r[1],a:o.a!=null?+o.a:r[2],e:o.e!=null?+o.e:r[3],soc:r[4],role:r[5],on:o.on!=null?!!+o.on:true}});
 
 function splCalc(){
   const P=SV,pc=k=>P(k)/100,vat=pc('vat'),turn=splTurn(),trate=pc('tax'),ptax=turn?0:trate,acq=pc('acq'),c0=Math.max(0.001,pc('c0'));
   const staff=splStaff(),socR=pc('soc');
   const fa=staff.reduce((s,x)=>s+(x.on?x.a*(1+(x.soc?socR:0)):0),0),fe=staff.reduce((s,x)=>s+(x.on?x.e*(1+(x.soc?socR:0)):0),0);
   const specNow=staff.filter(x=>x.on&&x.role==='spec').length,admNow=staff.filter(x=>x.on&&x.role==='adm').length;
-  const fix=['f1','f2','f3','f4','f5','f6','f7'].reduce((s,k)=>s+P(k),0);
+  const fix=splFixL().reduce((s,x)=>s+x.v,0);
   const rep=pc('c1')*pc('r2')*(1+pc('r3'));
   const rpc=(P('pC')+pc('cD')*P('pD')+pc('c1')*P('p1')+rep*P('p2'))/Math.max(0.01,1-pc('oth'));
   const varPC=1/c0*P('cpl')*P('usdAd')+pc('cD')*P('xD')+pc('c1')*P('m1')+rep*P('m2');
@@ -4685,7 +4703,7 @@ function vSplit(){
   let h=`<div class="kpis">
    <div class="kpi"><h3>Учредителям в месяц</h3><div class="v">${mln(R.npF)}</div><div class="s">в месяц при цели ${mln(P('target'))} · ${mln(R.npF*12)} в год</div></div>
    <div class="kpi ${R.beA>R.revM?'bad':''}"><h3>Точка безубыточности</h3><div class="v">${mln(R.beA)}</div><div class="s">выручка в месяц при текущих окладах · ${N1(R.beA/R.rpc)} консультаций</div></div>
-   <div class="kpi ${R.fa>R.W?'bad':''}"><h3>ФОТ к лимиту 33%</h3><div class="v ${R.fa>R.W?'neg':''}">${P0(R.fa/R.netM)}</div><div class="s">утверждённые оклады · с ожидаемыми ${P0(R.fe/R.netM)}</div></div>
+   <div class="kpi ${R.fa>R.W?'bad':''}"><h3>ФОТ к лимиту 33%</h3><div class="v ${R.fa>R.W?'neg':''}">${P0(R.fa/R.netM)}</div><div class="s">утверждённые оклады · с ожидаемыми ${P0(R.fe/R.netM)} · лимит ${mln(R.W)} = ${N1(P('shW'))}% от ${mln(R.netM)}</div></div>
    <div class="kpi"><h3>При цели нужно</h3><div class="v">${Math.ceil(R.T.leads)} лидов</div><div class="s">${N1(R.T.C)} консультаций · ${R.T.spec} специалистов · ${R.T.adm} админа в месяц</div></div></div>`;
   h+=`<div class="mdlsteps" style="margin-top:14px">${SEC.map(([k,l],i)=>`<button data-act="splSec" data-id="${k}" aria-pressed="${sec===k}"><span>${i+1}</span>${l}</button>`).join('')}</div>`;
 
@@ -4709,7 +4727,7 @@ function vSplit(){
       r3('&nbsp;&nbsp;доля выручки (норма 33%)',c=>sh(c.fotA,c,P('shW')),'')+
       r3('<b>ФОТ, ожидаемые оклады</b>',c=>`<b>${M(c.fotE)}</b>`,'колонка «Ожидаемый оклад» во вкладке «ФОТ по штатке»')+
       r3('&nbsp;&nbsp;доля выручки (норма 33%)',c=>sh(c.fotE,c,P('shW')),'')+
-      r3('<b>Оперативные расходы</b>',c=>`<b>${M(c.opex)}</b>`,'постоянные + реклама + невролог + материалы + эквайринг'+(R.turn?' + налог с оборота':''))+
+      r3('<b>Оперативные расходы</b>',c=>`<b>${M(c.opex)}</b>`,'постоянные + реклама + материалы + эквайринг'+(R.turn?' + налог с оборота':''))+
       r3('&nbsp;&nbsp;доля выручки (норма 33%)',c=>sh(c.opex,c,P('shO')),'')+
       r3('<b>Прибыль учредителям, нынешние оклады</b>',c=>`<b class="${c.pa.np<0?'neg':''}">${M(c.pa.np)}</b>`,R.turn?'':'после налога на прибыль','spl-hl')+
       r3('&nbsp;&nbsp;доля выручки (цель 33%)',c=>pcv(c.net?c.pa.pbt/c.net:null),'')+
@@ -4745,7 +4763,7 @@ function vSplit(){
       row('&nbsp;&nbsp;перерасход (+) / запас (−)',`<span class="${bad(R.fe-R.W)}">${M(R.fe-R.W)}</span>`,`<span class="${bad(R.fe-R.W)}">${M((R.fe-R.W)*12)}</span>`,'')+
       row(`<b>Оперативные расходы: лимит ${N1(P('shO'))}%</b>`,M(R.O),M(R.O*12),'')+
       row('&nbsp;&nbsp;постоянные (аренда, коммунальные, связь, юрист…)',M(R.fix),M(R.fix*12),'вкладка «Вводные»')+
-      row('&nbsp;&nbsp;переменные при цели (реклама, невролог, материалы, эквайринг)',M(R.T.vr),M(R.T.vr*12),'из воронки')+
+      row('&nbsp;&nbsp;переменные при цели (реклама, материалы, эквайринг)',M(R.T.vr),M(R.T.vr*12),'из воронки')+
       (R.turn?row(`&nbsp;&nbsp;налог с оборота ${N1(P('tax'))}%`,M(R.tT),M(R.tT*12),'режим налога — из финмодели'):'')+
       row(`&nbsp;&nbsp;оборудование $${som(P('eq'))} на 12 месяцев`,M(R.oEq),M(R.oEq*12),'по курсу '+som(P('usd')))+
       row('<b>&nbsp;&nbsp;остаётся на покупки и развитие</b>',`<b class="${R.oLeft<0?'neg':''}">${M(R.oLeft)}</b>`,`<b class="${R.oLeft<0?'neg':''}">${M(R.oLeft*12)}</b>`,'ваш свободный бюджет на месяц','spl-hl')+
@@ -4765,7 +4783,7 @@ function vSplit(){
     const c=v=>R.rpc>0?v/R.rpc:null;
     const body=
       row('Постоянные расходы в месяц',M(R.fa+R.fix),M(R.fe+R.fix),'ФОТ + аренда и прочие постоянные')+
-      row('Переменные расходы, доля выручки',P0(R.vs),P0(R.vs),'НДС + эквайринг + реклама, невролог, материалы')+
+      row('Переменные расходы, доля выручки',P0(R.vs),P0(R.vs),'НДС + эквайринг + реклама, материалы')+
       row('<b>Безубыточная выручка в месяц (с НДС)</b>',`<b>${M(R.beA)}</b>`,`<b>${M(R.beE)}</b>`,'ответ на вопрос 2','spl-hl')+
       row('Безубыточная выручка в год',M(R.beA*12),M(R.beE*12),'')+
       row('Консультаций в месяц',N1(c(R.beA)),N1(c(R.beE)),'выручка ÷ выручка с одной консультации')+
@@ -4778,7 +4796,7 @@ function vSplit(){
   if(sec==='funnel'){
     const T=R.T,S=R.S;
     const body=
-      row('Выручка с одной консультации (вся цепочка)',M(R.rpc),M(R.rpc),'консультация + диагностика + 1-й курс + повторные + прочие')+
+      row('Выручка с одной консультации (вся цепочка)',M(R.rpc),M(R.rpc),'консультация + 1-й курс + повторные + прочие')+
       row('<b>Консультаций в месяц</b>',`<b>${N1(T.C)}</b>`,`<b>${N1(S.C)}</b>`,'при цели — сколько нужно')+
       row('<b>Лидов в месяц</b>',`<b>${Math.ceil(T.leads)}</b>`,`<b>${Math.ceil(S.leads)}</b>`,`консультации ÷ конверсия ${N1(P('c0'))}%`,'spl-hl')+
       row('Бюджет на рекламу в месяц',M(T.mk),M(S.mk),`лиды × $${N1(P('cpl'))} × ${som(P('usdAd'))}`)+
@@ -4786,7 +4804,7 @@ function vSplit(){
       row('Повторных курсов в месяц',N1(T.n2),N1(S.n2),'2-й и 3-й курсы')+
       row('<b>Выручка в месяц (с НДС)</b>',`<b>${M(T.rev)}</b>`,`<b>${M(S.rev)}</b>`,'ответ на вопрос 3','spl-hl')+
       row('Выручка в год (с НДС)',M(T.rev*12),M(S.rev*12),'')+
-      row('Переменные расходы в месяц',M(T.vr),M(S.vr),'реклама, невролог, материалы, эквайринг')+
+      row('Переменные расходы в месяц',M(T.vr),M(S.vr),'реклама, материалы, эквайринг')+
       row('Прибыль до налога в месяц',`<span class="${T.pbt<0?'neg':''}">${M(T.pbt)}</span>`,`<span class="${S.pbt<0?'neg':''}">${M(S.pbt)}</span>`,'при утверждённых окладах и текущих расходах')+
       row('Чистая прибыль в месяц',`<span class="${T.np<0?'neg':''}">${M(T.np)}</span>`,`<span class="${S.np<0?'neg':''}">${M(S.np)}</span>`,'')+
       row('&nbsp;&nbsp;доля от выручки без НДС',P0(T.np/(T.rev/(1+P('vat')/100))),P0(S.np/(S.rev/(1+P('vat')/100))),'сравните с целью 33%')+
@@ -4803,15 +4821,19 @@ function vSplit(){
   }
 
   if(sec==='fot'){
-    const rows=R.staff.map(x=>{const k=x.soc?1+P('soc')/100:1;return `<tr class="${x.on?'':'off'}"><td><input type="checkbox" data-sp="staff.${x.i}.on" ${x.on?'checked':''} ${dis} aria-label="Учитывать в ФОТ"></td><td>${esc(x.name)}</td><td>${esc(x.pos)}</td>
-      <td class="n"><input class="spl-num" data-sp="staff.${x.i}.a" type="text" inputmode="decimal" value="${som(x.a)}" ${dis} aria-label="Утверждённый оклад"></td>
-      <td class="n"><input class="spl-num" data-sp="staff.${x.i}.e" type="text" inputmode="decimal" value="${som(x.e)}" ${dis} aria-label="Ожидаемый оклад"></td>
-      <td class="n">${x.on?som(x.a*k):'—'}</td><td class="n">${x.on?som(x.e*k):'—'}</td></tr>`}).join('');
+    const RL={spec:'Специалист',adm:'Администратор',other:'Руководство и сервис'};
+    const rows=R.staff.map(x=>{const k=x.soc?1+P('soc')/100:1;return `<tr class="${x.on?'':'off'}"><td><input type="checkbox" data-sp="staffL.${x.i}.on" ${x.on?'checked':''} ${dis} aria-label="Учитывать в ФОТ"></td>
+      <td><input class="spl-txt" data-spt="staffL.${x.i}.name" type="text" value="${esc(x.name)}" ${dis} aria-label="ФИО"></td><td><input class="spl-txt" data-spt="staffL.${x.i}.pos" type="text" value="${esc(x.pos)}" ${dis} aria-label="Должность"></td>
+      <td><select data-spt="staffL.${x.i}.role" ${dis} aria-label="Роль">${Object.entries(RL).map(([a,b])=>`<option value="${a}" ${x.role===a?'selected':''}>${b}</option>`).join('')}</select></td>
+      <td class="n"><input class="spl-num" data-sp="staffL.${x.i}.a" type="text" inputmode="decimal" value="${som(x.a)}" ${dis} aria-label="Утверждённый оклад"></td>
+      <td class="n"><input class="spl-num" data-sp="staffL.${x.i}.e" type="text" inputmode="decimal" value="${som(x.e)}" ${dis} aria-label="Ожидаемый оклад"></td>
+      <td><input type="checkbox" data-sp="staffL.${x.i}.soc" ${x.soc?'checked':''} ${dis} aria-label="Соцналог"></td>
+      <td class="n">${x.on?som(x.a*k):'—'}</td><td class="n">${x.on?som(x.e*k):'—'}</td><td>${w?`<button class="btn danger sm" data-act="spStDel" data-id="${x.i}" title="Удалить позицию">✕</button>`:''}</td></tr>`}).join('');
     h+=`<section class="panel"><div class="panel-h"><div><h2>ФОТ по штатке</h2><div class="note">Снимите галочку, чтобы убрать позицию из расчёта. Оклады можно править. Соцналог ${N1(P('soc'))}% начисляется на всех, кроме аутсорса.</div></div></div>
-      <div class="tbl-wrap"><table><thead><tr><th></th><th>ФИО</th><th>Должность</th><th class="n">Утверждённый оклад</th><th class="n">Ожидаемый оклад</th><th class="n">Утв. с соцналогом</th><th class="n">Ожид. с соцналогом</th></tr></thead><tbody>${rows}
-      <tr class="tot"><td></td><td><b>Итого в месяц</b></td><td></td><td></td><td></td><td class="n"><b>${som(R.fa)}</b></td><td class="n"><b>${som(R.fe)}</b></td></tr>
-      <tr><td></td><td>Лимит 33% при цели</td><td></td><td></td><td></td><td class="n">${som(R.W)}</td><td class="n">${som(R.W)}</td></tr>
-      <tr><td></td><td>Доля ФОТ в выручке без НДС</td><td></td><td></td><td></td><td class="n ${R.fa>R.W?'neg':''}">${P0(R.fa/R.netM)}</td><td class="n ${R.fe>R.W?'neg':''}">${P0(R.fe/R.netM)}</td></tr></tbody></table></div></section>`;
+      <div class="tbl-wrap"><table><thead><tr><th></th><th>ФИО</th><th>Должность</th><th>Роль</th><th class="n">Утверждённый оклад</th><th class="n">Ожидаемый оклад</th><th>Соц.</th><th class="n">Утв. с соцналогом</th><th class="n">Ожид. с соцналогом</th><th></th></tr></thead><tbody>${rows}
+      <tr class="tot"><td></td><td><b>Итого в месяц</b></td><td></td><td></td><td></td><td></td><td></td><td class="n"><b>${som(R.fa)}</b></td><td class="n"><b>${som(R.fe)}</b></td><td></td></tr>
+      <tr><td></td><td colspan="6">Лимит ${N1(P('shW'))}% = ${N1(P('shW'))}% от выручки ${P('vat')>0?'без НДС ':''}${som(R.netM)} в месяц (цель ${mln(R.revM)} в месяц, ${mln(R.revM*12)} в год${P('vat')>0?', НДС '+N1(P('vat'))+'%':''})</td><td class="n">${som(R.W)}</td><td class="n">${som(R.W)}</td><td></td></tr>
+      <tr><td></td><td colspan="6">Доля ФОТ в выручке${P('vat')>0?' без НДС':''}</td><td class="n ${R.fa>R.W?'neg':''}">${P0(R.fa/R.netM)}</td><td class="n ${R.fe>R.W?'neg':''}">${P0(R.fe/R.netM)}</td><td></td></tr></tbody></table></div>${w?`<div style="margin-top:10px"><button class="btn" data-act="spStAdd">+ Добавить позицию</button></div>`:''}${P('vat')>0?`<div class="note k" style="margin-top:12px">Доли 33% считаются от выручки без НДС ${N1(P('vat'))}%: цель ${mln(R.revM)} в месяц → база ${mln(R.netM)} → лимит ФОТ ${mln(R.W)}. Если центр не платит НДС, поставьте 0 в поле «НДС» во «Вводных» — лимит станет ${mln(R.revM*P('shW')/100)}.</div>`:''}</section>`;
   }
 
   if(sec==='fact'){
@@ -4836,22 +4858,32 @@ function vSplit(){
      ${g('Цель и налоги',[inp('target','Цель выручки на год','сум'),inp('vat','НДС','0 — центр не платит НДС',1),inp('tax',splTurn()?'Налог с оборота':'Налог на прибыль','по умолчанию — из финмодели',1),inp('dtax','Налог на дивиденды','',1),inp('soc','Соцналог','',1)])}
      ${g('Доли от выручки без НДС',[inp('shF','Учредителям (прибыль до налога)','',1),inp('shW','ФОТ с соцналогом','',1),inp('shO','Оперативные расходы','',1)])}
      ${g('Учредители и курс',[inp('inv','Вложения учредителей, $'),inp('pay','Срок окупаемости, лет'),inp('eq','Оборудование в 2027, $'),inp('usd','Курс доллара ЦБ','на 28.11.2026'),inp('usdAd','Курс для рекламы','с комиссией агентства')])}
-     ${g('Цены',[inp('pC','Консультация'),inp('pD','Диагностика + невролог'),inp('p1','Средний чек 1-го курса','интенсив 81%, Томатис 14%, модульный 3%, ДЭКО 2%'),inp('p2','Средний чек повторного курса','интенсив 76%, Томатис 24%'),inp('oth','Прочие услуги, % выручки','',1)])}
-     ${g('Воронка',[inp('c0','Лид → консультация','факт 2026 — 10,5%',1),inp('cD','Консультаций с диагностикой','',1),inp('c1','Консультация → 1-й курс','',1),inp('r2','1-й → 2-й курс','',1),inp('r3','2-й → 3-й курс','',1),inp('cpl','Цена лида, $','янв–авг $1,92, октябрь $3,18')])}
+     ${g('Цены',[inp('pC','Консультация'),inp('p1','Средний чек 1-го курса','интенсив 81%, Томатис 14%, модульный 3%, ДЭКО 2%'),inp('p2','Средний чек повторного курса','интенсив 76%, Томатис 24%'),inp('oth','Прочие услуги, % выручки','',1)])}
+     ${g('Воронка',[inp('c0','Лид → консультация','факт 2026 — 10,5%',1),inp('c1','Консультация → 1-й курс','',1),inp('r2','1-й → 2-й курс','',1),inp('r3','2-й → 3-й курс','',1),inp('cpl','Цена лида, $','янв–авг $1,92, октябрь $3,18')])}
      ${g('Загрузка',[inp('s1','Занятий на 1-й курс','60 занятий + 30 ч Томатиса'),inp('s2','Занятий на повторный курс','32 занятия + 15 ч Томатиса'),inp('norm','Норма занятий в день'),inp('days','Рабочих дней в месяце'),inp('load','Плановая загрузка','85–90% — запас на болезни и отпуска',1),inp('adm','Лидов в месяц на одного админа','≈ 20 обращений в день'),inp('rec','Админов на ресепшене')])}
-     ${g('Переменные расходы',[inp('xD','Невролог за диагностику'),inp('m1','Материалы на 1-й курс'),inp('m2','Материалы на повторный курс'),inp('acq','Эквайринг','',1)])}
-     ${g('Постоянные расходы в месяц',[inp('f1','Аренда'),inp('f2','Коммунальные'),inp('f3','Интернет и связь'),inp('f4','ККМ, страховка, медосмотр'),inp('f5','Сторонние услуги'),inp('f6','Методические материалы'),inp('f7','Амортизация')])}
+     ${g('Переменные расходы',[inp('m1','Материалы на 1-й курс'),inp('m2','Материалы на повторный курс'),inp('acq','Эквайринг','',1)])}
+     <h3 class="spl-h">Постоянные расходы в месяц</h3><div class="tbl-wrap"><table><thead><tr><th>Статья</th><th class="n">Сумма в месяц</th><th></th></tr></thead><tbody>${splFixL().map((x,i)=>`<tr><td><input class="spl-txt" data-spt="fixL.${i}.n" type="text" value="${esc(x.n)}" ${dis} aria-label="Статья"></td><td class="n"><input class="spl-num" data-sp="fixL.${i}.v" type="text" inputmode="decimal" value="${som(x.v)}" ${dis} aria-label="Сумма"></td><td>${w?`<button class="btn danger sm" data-act="spFixDel" data-id="${i}" title="Удалить статью">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>${w?`<div style="margin-top:8px"><button class="btn" data-act="spFixAdd">+ Добавить статью</button></div>`:''}
      <p class="note" style="margin:12px 0 0">Итого постоянные оперативные: <b>${som(R.fix)}</b> в месяц.</p></section>`;
   }
   return h;
 }
 
+/* текстовые поля и списки вкладки «Цель 33/33/33» */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.spt||!st.canWrite)return;const path=t.dataset.spt.split('.');
+  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));if(path[0]==='staffL'&&!Array.isArray(S.staffL))S.staffL=splMat();if(path[0]==='fixL'&&!Array.isArray(S.fixL))S.fixL=splFixL();
+  const o=S[path[0]][+path[1]];if(!o)return;o[path[2]]=String(t.value).trim();splSave(S)});
+async function splSave(S){st.plan={...(st.plan||{}),split:S};schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(st.plan)}catch(err){toast(writeErr(err))}}
+const splEdit=f=>{if(!st.canWrite)return;const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));f(S);splSave(S)};
+XACT.spStAdd=()=>splEdit(S=>{if(!Array.isArray(S.staffL))S.staffL=splMat();S.staffL.push({name:'Новый сотрудник',pos:'Должность',a:5700000,e:5700000,soc:1,role:'spec',on:1})});
+XACT.spStDel=b=>splEdit(S=>{if(!Array.isArray(S.staffL))S.staffL=splMat();S.staffL.splice(+b.dataset.id,1)});
+XACT.spFixAdd=()=>splEdit(S=>{if(!Array.isArray(S.fixL))S.fixL=splFixL();S.fixL.push({n:'Новая статья',v:0})});
+XACT.spFixDel=b=>splEdit(S=>{if(!Array.isArray(S.fixL))S.fixL=splFixL();S.fixL.splice(+b.dataset.id,1)});
 /* сохранение полей вкладки «Цель 33/33/33» */
 document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.sp)return;
   const path=t.dataset.sp.split('.');let v;
   if(t.type==='checkbox')v=t.checked?1:0;
   else{const c=String(t.value).replace(/[\s  ]/g,'').replace(',','.');if(c==='')v=null;else{v=parseFloat(c);if(!isFinite(v)||v<0){toast('Введите число не меньше нуля, например 5 000 000 000');schedule();return}}}
-  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));let o=S;
+  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));if(path[0]==='staffL'&&!Array.isArray(S.staffL))S.staffL=splMat();if(path[0]==='fixL'&&!Array.isArray(S.fixL))S.fixL=splFixL();let o=S;
   for(let i=0;i<path.length-1;i++){if(!o[path[i]]||typeof o[path[i]]!=='object')o[path[i]]={};o=o[path[i]]}
   const last=path[path.length-1];if(v==null)delete o[last];else o[last]=v;
   st.plan={...(st.plan||{}),split:S};schedule();
@@ -4866,7 +4898,8 @@ st.plan={};st.comp={};
   st.rawDb.collection('comp').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]={...d.data(),id:d.id});st.comp=o;st.loaded.add('comp');schedule()},()=>{st.loaded.add('comp');schedule()});
 })();
 const PDEF={year:+TODAY.slice(0,4)+1,target:0,margin:30,conv1:30,conv2:50,cpl:50000,load:85,taxMode:'turn',tax:4,vat:0,mktMax:0,fotMax:0,specSalary:8000000,specHours:120};
-const PV=k=>{const v=st.plan&&st.plan[k];return v==null||v===''?PDEF[k]:v};
+const PV=k=>{const v=st.plan&&st.plan[k];if(k==='target'&&(v==null||v===''||(+v>0&&+v<1e8))){try{const t=SV('target');if(t>0)return t}catch(e){}}return v==null||v===''?PDEF[k]:v};
+const PVraw=k=>{const v=st.plan&&st.plan[k];return v==null||v===''?PDEF[k]:v};
 const SVC_DEF={perClient:8,months:3};
 const isMkt=it=>it.cat==='out-mkt'||/маркет|реклам|smm|таргет/i.test(it.name||'');
 const roleOf=s=>{const p=String(s.pos||'').toLowerCase();if(/руковод|директор|управля|основат/.test(p))return 'head';if(/маркет|smm|реклам|таргет/.test(p))return 'mkt';if(/админ|ресепш|менеджер|координат|продаж/.test(p))return 'admin';if(/бухгал|финанс/.test(p))return 'fin';return s.kind==='ovh'?'other':'spec'};
@@ -4952,6 +4985,9 @@ function vModel(){
   const sec=st.mdlSec||'goal';
   const SEC=[['goal','Цель и оценка'],['price','Себестоимость и рынок'],['sales','Продажи и маркетинг'],['team','Штат по плану'],['pnl','Финпоказатели'],['kpi','KPI сотрудников']];
   let h=`<div class="mdlsteps">${SEC.map(([k,l],i)=>`<button data-act="mdlSec" data-id="${k}" aria-pressed="${sec===k}"><span>${i+1}</span>${l}</button>`).join('')}</div>`;
+  const tg=+PVraw('target')||0,stg=SV('target');
+  if(tg>0&&tg<1e8)h+=`<div class="banner"><span>В поле цели записано <b>${som(tg)} сум</b> — без нулей. Пока модель считает от цели из «Цели 33/33/33» — ${mln(stg)}. Нажмите кнопку, чтобы сохранить её и здесь.</span><span class="sp"></span>${w?`<button class="btn" data-act="mdlTgt">Поставить ${mln(stg)}</button>`:''}</div>`;
+  else if(tg>0&&Math.abs(tg-stg)>1e6)h+=`<div class="banner"><span>Цель года здесь — ${mln(tg)}, а в «Цели 33/33/33» — ${mln(stg)}.</span><span class="sp"></span>${w?`<button class="btn" data-act="mdlTgt">Сделать одинаковой: ${mln(stg)}</button>`:''}</div>`;
   h+=mdlTop(M,F);
   if(!M.S.length)return h+`<section class="panel empty">Сначала добавьте услуги во вкладке «Себестоимость услуг».</section>`;
   h+=({goal:mdlGoal,price:mdlPrice,sales:mdlSales,team:mdlTeam,pnl:mdlPnl,kpi:mdlKpi}[sec]||mdlGoal)(M,F);
@@ -5358,11 +5394,12 @@ function mdlKpi(M){
 
 /* ---------- сохранение полей модели ---------- */
 document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.pf||!st.db)return;
-  const k=t.dataset.pf,raw=String(t.value).trim();const clean=raw.replace(/[\s\u00a0\u202f]/g,'').replace(',','.');const v=t.tagName==='SELECT'?raw:(clean===''?null:parseFloat(clean));
+  const k=t.dataset.pf,raw=String(t.value).trim();const mul=/млрд/i.test(raw)?1e9:/млн/i.test(raw)?1e6:/тыс/i.test(raw)?1e3:1;const clean=raw.replace(/[\s\u00a0\u202f]/g,'').replace(/(млрд|млн|тыс)\.?/gi,'').replace(',','.');const v=t.tagName==='SELECT'?raw:(clean===''?null:parseFloat(clean)*mul);
   if(t.tagName!=='SELECT'&&clean!==''&&!isFinite(v)){toast('Введите число, например 5 000 000 000');schedule();return}
   if(v!=null&&t.tagName!=='SELECT'){const bad=v<0?'Значение не может быть отрицательным':k==='year'&&(v<2020||v>2100||v%1)?'Год — например, 2027':/^(conv1|conv2|margin|tax|vat|mktMax|fotMax)$|^mix\./.test(k)&&v>100?'Процент — от 0 до 100':k==='load'&&v>150?'Загрузка — не больше 150%':'';if(bad){toast(bad);schedule();return}}
   const P={...(st.plan||{})};if(k.includes('.')){const [a,b]=k.split('.');const o={...(P[a]||{})};if(v==null||v===0&&a==='price')delete o[b];else o[b]=v;P[a]=o}else{if(v==null)delete P[k];else P[k]=v}
   st.plan=P;schedule();try{await st.db.doc('plan/main').set(P)}catch(err){toast(writeErr(err))}});
+XACT.mdlTgt=async()=>{if(!st.canWrite||!st.db)return;const P={...(st.plan||{}),target:Math.round(SV('target'))};st.plan=P;schedule();try{await st.db.doc('plan/main').set(P);toast('Цель года: '+mln(P.target))}catch(err){toast(writeErr(err))}};
 XACT.mdlHire=async b=>{const M=modelCalc(),x=M.hires[+b.dataset.id];if(!x)return;try{for(let i=0;i<x.n;i++)await st.db.collection('staff').doc().set({pos:x.pos,dept:'Специалисты',salary:Math.round(x.sal/10000)*10000,kind:'spec',hours:+PV('specHours'),alloc:{[x.v.id]:100},status:'hire',from:addMonths(mStart(TODAY),1,1),vstate:'open',prio:'norm',vnote:'Создано из финмодели',at:new Date().toISOString()});toast(`Вакансия создана: ${x.pos}${x.n>1?' ×'+x.n:''}. Она в «Оргструктуре» → «Вакансии».`)}catch(e){toast(writeErr(e))}};
 
 /* ---------- конкуренты ---------- */
@@ -5402,8 +5439,11 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='2.0';
+const NK_VERSION='2.2';
 const NK_CHANGES=[
+  ['2.2','02.12.2026',['«Финмодель и KPI»: если цель года записана без нулей (например 8 000 000 вместо 8 000 000 000) или не задана, модель берёт цель из «Цели 33/33/33»']],
+  ['2.1','02.12.2026',['«Цель 33/33/33»: диагностика убрана из расчёта; в «ФОТ по штатке» можно добавлять, удалять и переименовывать позиции, менять роль и соцналог; постоянные расходы во «Вводных» — свой список статей','Видно, от какой суммы считается лимит 33% (цель, НДС, база)','«Финмодель и KPI»: в полях можно писать «8,4 млрд», «700 млн»; если цель года без нулей или отличается от «Цели 33/33/33» — подсказка и кнопка исправить','«Прибыльность услуг»: недостающие данные (кто ведёт услугу и доля времени, план, цена, материалы, длительность) вписываются прямо в «Проверке данных»']],
+  ['2.0','02.12.2026',['«Цель 33/33/33»: раздел «Сегодня → 580 → 700» — три ступени с воронкой, штатом, ФОТ по нынешним и ожидаемым окладам и долями 33/33/33']],
   ['1.9','30.11.2026',['План продаж: услугу можно убрать из плана (и вернуть) или удалить из системы целиком']],
   ['1.8','30.11.2026',['Финмодель: наверху план и факт по выручке, прибыли, лидам, рекламе и штату, с пояснением, из чего складывается каждая цифра','План продаж: колонка «Факт», можно менять долю, цену и план продаж в штуках — всё пересчитывается; пояснение к каждому показателю','Расчёт реферальной скидки и абонементов из данных модели','«Цель 33/33/33» и «Прибыльность услуг»: без НДС (центр его не платит), налог — как в финмодели (с оборота)']],
   ['1.7','30.11.2026',['KPI сотрудников: можно менять названия, цифры, знак ≥ / ≤ и единицы, добавлять и удалять показатели','Связанные KPI (конверсии, загрузка, цена лида) сразу пересчитывают общие показатели: лиды, приёмы, рекламу, ФОТ, прибыль, найм','Режим «План и факт»: факт по месяцам, % выполнения у каждого и рейтинг «кто как выполняет»','Фиксация месяца: план и факт сохраняются и больше не меняются']],
