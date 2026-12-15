@@ -707,13 +707,13 @@ const NK_CONFIG = {
 (function(){
 'use strict';
 const TAB_SEC={overview:'finance',cal:'finance',pf:'finance',ops:'finance',req:'finance',clients:'finance',suppliers:'finance',contracts:'finance',loans:'finance',fin:'finance',disc:'finance',bank:'finance',report:'finance',reports:'finance',ref:'finance',docs:'finance',
-  payroll:'payroll',hr:'plan',split:'plan',model:'plan',cost:'cost',profit:'cost',org:'staff',files:'files',access:'@admin',audit:'@admin'};
+  payroll:'payroll',hr:'plan',founders:'plan',split:'plan',model:'plan',cost:'cost',profit:'cost',org:'staff',files:'files',access:'@admin',audit:'@admin'};
 const ERR_SOFT=new Set(['staff','payroll']);   // для этих коллекций приложение само показывает «нет доступа»
 const NKB=window.NKB={sb:null,session:null,me:null,levels:{},secOf:{},cache:{},lis:{},dlis:{},ready:null,_ok:null,
   TAB_SEC,tabAllowed(k){const s=TAB_SEC[k];if(!NKB.me)return false;if(s==='@admin')return !!NKB.me.is_admin;return (NKB.levels[s||'finance']||'none')!=='none'},
   level(col){return NKB.levels[NKB.secOf[col]||'finance']||'none'},
   canRead(col){return NKB.level(col)!=='none'},canWrite(col){return NKB.level(col)==='write'},
-  firstTab(){const order=['overview','cal','ops','fin','report','model','cost','profit','org','payroll','files','access','audit'];return order.find(k=>NKB.tabAllowed(k))||'files'}};
+  firstTab(){const order=['founders','overview','cal','ops','fin','report','model','cost','profit','org','payroll','files','access','audit'];return order.find(k=>NKB.tabAllowed(k))||'files'}};
 NKB.ready=new Promise(r=>NKB._ok=r);
 
 const $id=id=>document.getElementById(id);
@@ -1089,7 +1089,8 @@ function renderHeader(){
   <div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input id="gsearch" class="gsearch" type="search" placeholder="Контрагент, ИНН, № ЭСФ, сумма" aria-label="Поиск" value="${esc(st.gq||'')}"><kbd>/</kbd></div>`;
   if(st.gqFocus){const g=$('#gsearch');if(g){g.focus();const n=g.value.length;try{g.setSelectionRange(n,n)}catch(e){}}}
   const nm=Object.fromEntries(TABS);let qn=0;try{qn=st.loaded.has('imports')?queueRows().length:0}catch(e){}
-  $('#tabs').innerHTML=NAVG.map(([g,ks])=>`<div class="navg">${g}</div>`+ks.filter(k=>nm[k]&&(window.NKB?NKB.tabAllowed(k):true)).map(k=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${st.tab===k&&!st.gq}"><svg viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||''}</svg>${nm[k]}${k==='ops'&&qn?`<span class="cnt" title="операций на разбор">${qn}</span>`:''}</button>`).join('')).join('');
+  $('#tabs').innerHTML=navGroups().map(([g,ks])=>`<div class="navg">${g}</div>`+ks.filter(k=>nm[k]&&(window.NKB?NKB.tabAllowed(k):true)).map(k=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${st.tab===k&&!st.gq}"><svg viewBox="0 0 21 21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||''}</svg>${nm[k]}${k==='ops'&&qn?`<span class="cnt" title="операций на разбор">${qn}</span>`:''}</button>`).join('')).join('');
+  $('#tabs').insertAdjacentHTML('beforeend',`<button class="btn sm" data-act="navAll" style="margin:12px 10px 4px">${navFull()?'Скрыть финансовые разделы':'Показать все разделы'}</button>`);
   const sf=$('#sidefoot');if(sf)sf.textContent=rateLine();
 }
 
@@ -1098,6 +1099,7 @@ function scopeName(){return st.scope==='group'?'вся группа (консо�
 /* ---------- render: main ---------- */
 function render(){
   if(st.tab==='docs')st.tab='overview';
+  if(!navFull()&&!navGroups().some(g=>g[1].includes(st.tab)))st.tab='founders';
   st.R=calcRates();
   renderHeader();
   const m=$('#main');
@@ -1112,7 +1114,7 @@ function render(){
   if(!st.canWrite)html+=`<div class="banner"><span>У вас доступ только на просмотр. Право правки открывает администратор в разделе «Пользователи и доступы».</span></div>`;
   if(!companyList().length){html+=`<div class="panel empty">Пока нет ни одной компании. Добавьте компании группы и их счета во вкладке «Справочники».</div>`}
   const tn=Object.fromEntries(TABS);if(!(st.gq&&String(st.gq).trim().length>=2))html=`<div class="ph"><h1>${tn[st.tab]||'Обзор'}</h1><span>${esc(scopeName())} · ${TABSUB[st.tab]||''}</span></div>`+html;
-  if(st.gq&&String(st.gq).trim().length>=2)html+=searchView(E);else html+=({hr:E=>vHR(E),audit:E=>vAudit(E),files:E=>vFilesNK(E),access:E=>vAccessNK(E),overview:E=>st.accSel?vAccStmt(E):vOverview(E),cal:vCal,pf:vPF,ops:vOps,clients:E=>vCP(E,'in'),suppliers:E=>vCP(E,'out'),payroll:vPayroll,loans:vLoans,ref:vRef,reports:vReports,fin:vFin,req:vReq,contracts:vCtrs,docs:vDocs,disc:vDisc,bank:vBank,report:vReport,split:vSplit,model:vModel,cost:vCost,profit:vProfit,org:vOrg}[st.tab]||vOverview)(E);
+  if(st.gq&&String(st.gq).trim().length>=2)html+=searchView(E);else html+=({hr:E=>vHR(E),audit:E=>vAudit(E),files:E=>vFilesNK(E),access:E=>vAccessNK(E),overview:E=>st.accSel?vAccStmt(E):vOverview(E),cal:vCal,pf:vPF,ops:vOps,clients:E=>vCP(E,'in'),suppliers:E=>vCP(E,'out'),payroll:vPayroll,loans:vLoans,ref:vRef,reports:vReports,fin:vFin,req:vReq,contracts:vCtrs,docs:vDocs,disc:vDisc,bank:vBank,report:vReport,split:vSplit,founders:vFounders,model:vModel,cost:vCost,profit:vProfit,org:vOrg}[st.tab]||vOverview)(E);
   m.innerHTML=html;addXlsButtons(m);addPageXls(m);try{bindCharts()}catch(e){}
 }
 
@@ -4606,7 +4608,7 @@ function vProfit(){
 
 
 /* =================== Цель 33/33/33: доли, безубыточность, воронка, штат =================== */
-const SPL_DEF={target:8.4e9,tdRev:null,tdCons:34,tdKids:null,s2Cons:100,s2Conv:30,s2Pkg:19333333,s2Oth:0,s3Rev:700000000,s3Conv:30,s3Oth:0,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
+const SPL_DEF={target:7.68e9,fdH1:580000000,fdH2:700000000,fdConv:45,fdFMonths:10,fdFRev:2867636500,fdFVat:307246768,fdFFot:1443910888,fdFRent:451440000,fdFOther:310067667,fdFTax:114071785,fdFDiv:0,fdFCons:34,tdRev:null,tdCons:34,tdKids:null,s2Cons:100,s2Conv:30,s2Pkg:19333333,s2Oth:0,s3Rev:700000000,s3Conv:30,s3Oth:0,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
   pC:450000,pD:750000,p1:20467790,p2:11696760,oth:2,c0:15,cD:83,c1:30,r2:53,r3:25,cpl:2.5,s1:80.64,s2:39.32,norm:12,days:22,load:100,adm:450,rec:1,
   xD:300000,m1:128100,m2:60800,acq:1.2,f1:45144000,f2:2500000,f3:650000,f4:400000,f5:7000000,f6:1500000,f7:6192373,scen:100,factFot:1444000000,factFotM:10};
 // ФИО, должность, утверждённый оклад, ожидаемый оклад, соцналог, роль (spec / adm / other)
@@ -4868,9 +4870,133 @@ function vSplit(){
   return h;
 }
 
+/* ---------- Итоги 2026 и план 2027 (отчёт учредителям) ---------- */
+const FD_SVC=[{n:'Интенсив (15 дней: 60 занятий + Томатис 30 ч)',p:25500000,s:90,m:150000,sh:45},{n:'Занятия по пакету (54 занятия в месяц)',p:12150000,s:54,m:100000,sh:40},{n:'Томатис (30 ч)',p:12000000,s:30,m:0,sh:15}];
+const fdSvcL=()=>{const L=SPL().fdSvc;return (Array.isArray(L)?L:FD_SVC).map(x=>({n:x.n||'',p:+x.p||0,s:+x.s||0,m:+x.m||0,sh:+x.sh||0}))};
+const fdN1=x=>isFinite(x)?(Math.round(x*10)/10).toLocaleString('ru-RU'):'—';
+const fdM=x=>isFinite(x)?(x/1e6).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
+const fdP=x=>isFinite(x)?(Math.round(x*1000)/10).toLocaleString('ru-RU')+'%':'—';
+function fdLevel(T){const P=SV,vat=P('vat')/100,soc=1+P('soc')/100,conv=Math.max(0.01,P('fdConv')/100),c0=Math.max(0.01,P('c0')/100),turn=splTurn(),tax=P('tax')/100;
+  const svc=fdSvcL().filter(x=>x.p>0&&x.sh>0),shT=svc.reduce((a,x)=>a+x.sh,0)||1,inv=svc.reduce((a,x)=>a+(x.sh/shT)/x.p,0);
+  const Rs=T/(1+P('pC')/conv*inv),K=Rs*inv,cons=K/conv,leads=cons/c0;
+  const cl=svc.map(x=>{const k=Rs*(x.sh/shT)/x.p;return{n:x.n,k,ses:k*x.s,m:k*x.m}});
+  const ses=cl.reduce((a,x)=>a+x.ses,0),cap=P('norm')*P('days')*P('load')/100,spec=cap>0?Math.ceil(ses/cap-1e-9):0,adm=Math.ceil(leads/Math.max(1,P('adm'))-1e-9)+P('rec');
+  const all=splStaff().filter(x=>x.on),k=x=>x.soc?soc:1,oth=all.filter(x=>x.role==='other'),sp=all.filter(x=>x.role==='spec'),ad=all.filter(x=>x.role==='adm');
+  const avg=(L,f,d)=>L.length?L.reduce((a,x)=>a+f(x),0)/L.length:d;
+  const baseA=oth.reduce((a,x)=>a+x.a*k(x),0),baseE=oth.reduce((a,x)=>a+x.e*k(x),0);
+  const sA=avg(sp,x=>x.a,6400000)*soc,sE=avg(sp,x=>x.e,10000000)*soc,aA=avg(ad,x=>x.a,6500000)*soc,aE=avg(ad,x=>x.e,8000000)*soc;
+  const fotA=baseA+spec*sA+adm*aA,fotE=baseE+spec*sE+adm*aE;
+  const net=T/(1+vat),ad_=leads*P('cpl')*P('usdAd'),mat=cl.reduce((a,x)=>a+x.m,0),acq=T*P('acq')/100,fixO=splFixL().reduce((a,x)=>a+x.v,0),opex=fixO+ad_+mat+acq;
+  const res=fot=>{const pbt=net-fot-opex,tx=turn?net*tax:Math.max(0,pbt)*tax;return{pbt,tax:tx,np:pbt-tx}};
+  const vr=(ad_+mat+acq)/T,netK=1/(1+vat)-vr-(turn?tax/(1+vat):0);
+  const capFot=net*P('shW')/100,maxSpec=Math.floor((capFot-baseE-adm*aE)/sE);
+  return{T,net,vatS:T-net,K,cons,leads,cl,ses,cap,spec,adm,fotA,fotE,baseE,sE,aE,ad:ad_,mat,acq,fixO,opex,A:res(fotA),E:res(fotE),beA:(fotA+fixO)/netK,beE:(fotE+fixO)/netK,capFot,capOpex:net*P('shO')/100,maxSpec}}
+function fdFact(){const P=SV,m=P('fdFMonths')||1;let revY=P('fdFRev');
+  try{const F=factRev();const by=F&&F.by?Object.entries(F.by).filter(([k])=>k.startsWith('2026')):[];if(by.length>=m){const s=by.reduce((a,[,v])=>a+v,0);if(s>revY)revY=s}}catch(e){}
+  const rev=revY/m,vat=P('fdFVat')/m,fot=P('fdFFot')/m,rent=P('fdFRent')/m,oth=P('fdFOther')/m,net=rev-vat,pbt=net-fot-rent-oth;
+  const all=splStaff().filter(x=>x.on);
+  return{m,revY,rev,vat,net,fot,opex:rent+oth,pbt,np:pbt-P('fdFTax')/m,pbtY:revY-P('fdFVat')-P('fdFFot')-P('fdFRent')-P('fdFOther'),
+    people:all.length,spec:all.filter(x=>x.role==='spec').length,adm:all.filter(x=>x.role==='adm').length,fotNow:all.reduce((a,x)=>a+x.a*(x.soc?1+P('soc')/100:1),0)}}
+function fdBar(lbl,net,fot,opex,prof){const t=Math.max(net,fot+opex+Math.max(0,prof)),w=x=>Math.max(0,x)/t*100;
+  return `<div class="fd-bar"><span>${lbl}</span><div class="fd-track"><i class="fd-f" style="width:${w(fot)}%">ФОТ ${fdP(fot/net)}</i><i class="fd-o" style="width:${w(opex)}%">расходы ${fdP(opex/net)}</i>${prof>=0?`<i class="fd-p" style="width:${w(prof)}%">учредителям ${fdP(prof/net)}</i>`:`<i class="fd-l" style="width:${w(-prof)}%">убыток ${fdP(prof/net)}</i>`}</div></div>`}
+function fdReport(){const P=SV,F=fdFact(),L1=fdLevel(P('fdH1')),L2=fdLevel(P('fdH2')),yr=6*L1.T+6*L2.T,yrE=6*L1.E.np+6*L2.E.np,yrA=6*L1.A.np+6*L2.A.np;
+  const r=(lab,v,cls)=>`<tr class="${cls||''}"><td>${lab}</td>${v.map(x=>`<td class="n">${x}</td>`).join('')}</tr>`;
+  const sh=(v,n,c)=>`<span class="${v/n>c/100+0.0005?'neg':'pos'}">${fdP(v/n)}</span>`;
+  const head=`<thead><tr><th>В месяц</th><th class="n">2026 факт</th><th class="n">1-е полугодие: ${fdM(L1.T)}</th><th class="n">2-е полугодие: ${fdM(L2.T)}</th></tr></thead>`;
+  let h=`<p class="fd-lead">В 2026 году центр заработал <b>${mln(F.revY)}</b> за ${F.m} мес. — в среднем <b>${mln(F.rev)}</b> в месяц, ФОТ занял <b>${fdP(F.fot/F.net)}</b> выручки${P('vat')>0?' без НДС':''} вместо ${P('shW')}%. План 2027: январь–июнь — <b>${mln(L1.T)}</b> в месяц, июль–декабрь — <b>${mln(L2.T)}</b>. За год <b>${mln(yr)}</b>, учредителям — около <b>${mln(yrE)}</b> при ожидаемых окладах.</p>
+  <h3 class="fd-h">1. Итоги 2026 года</h3>
+  <div class="fd-cards"><div><b>${mln(F.revY)}</b><span>выручка за ${F.m} мес.</span></div><div><b>${mln(F.fot)}</b><span>ФОТ в месяц · ${fdP(F.fot/F.net)}</span></div><div><b>${mln(F.opex)}</b><span>расходы в месяц · ${fdP(F.opex/F.net)}</span></div><div class="${F.pbtY<0?'neg':''}"><b>${mln(F.pbtY)}</b><span>прибыль до налога за ${F.m} мес.</span></div><div><b>${F.people} чел.</b><span>штат сейчас: ${F.spec} специалистов, ${F.adm} админа · ФОТ по окладам ${mln(F.fotNow)} в месяц</span></div></div>
+  <div class="fd-note r"><b>Тренд ухудшается.</b> Январь–февраль — около 435 млн в месяц, сентябрь–октябрь — около 142 млн. С июля центр в убытке: за июль–октябрь около −188 млн. Налог на прибыль уплачен ${mln(P('fdFTax'))}.${P('fdFDiv')?` Выплачено учредителям — ${mln(P('fdFDiv'))}.`:' Выплаты учредителям в выписках отдельно не выделены.'}</div>
+  ${fdBar('2026, в месяц',F.net,F.fot,F.opex,F.pbt)}
+  <h3 class="fd-h">2. Сколько нужно зарабатывать, чтобы держать ${P('shW')} / ${P('shO')} / ${P('shF')}</h3>
+  ${fdBar('2026 факт',F.net,F.fot,F.opex,F.pbt)}${fdBar(fdM(L1.T)+' млн',L1.net,L1.fotE,L1.opex,L1.E.pbt)}${fdBar(fdM(L2.T)+' млн',L2.net,L2.fotE,L2.opex,L2.E.pbt)}
+  <div class="fd-leg">Доли от выручки${P('vat')>0?' без НДС':''}; 580 и 700 — при ожидаемых окладах.</div>
+  <div class="tbl-wrap"><table>${head}<tbody>
+  ${r('<b>Выручка</b>',[fdM(F.rev),fdM(L1.T),fdM(L2.T)],'tot')}
+  ${P('vat')>0?r(`НДС ${P('vat')}%`,[fdM(F.vat),fdM(L1.vatS),fdM(L2.vatS)])+r('Выручка без НДС — база для долей',[fdM(F.net),fdM(L1.net),fdM(L2.net)]):''}
+  ${r(`Лимит ФОТ ${P('shW')}%`,['',fdM(L1.capFot),fdM(L2.capFot)])}
+  ${r('ФОТ при сегодняшних окладах',[fdM(F.fot)+' факт',fdM(L1.fotA)+' · '+sh(L1.fotA,L1.net,P('shW')),fdM(L2.fotA)+' · '+sh(L2.fotA,L2.net,P('shW'))])}
+  ${r('ФОТ при ожидаемых окладах',['',fdM(L1.fotE)+' · '+sh(L1.fotE,L1.net,P('shW')),fdM(L2.fotE)+' · '+sh(L2.fotE,L2.net,P('shW'))])}
+  ${r(`Лимит оперативных расходов ${P('shO')}%`,['',fdM(L1.capOpex),fdM(L2.capOpex)])}
+  ${r('Оперативные расходы',[fdM(F.opex),fdM(L1.opex)+' · '+sh(L1.opex,L1.net,P('shO')),fdM(L2.opex)+' · '+sh(L2.opex,L2.net,P('shO'))])}
+  ${r('&nbsp;&nbsp;постоянные (аренда и др.)',['',fdM(L1.fixO),fdM(L2.fixO)])}${r('&nbsp;&nbsp;реклама',['',fdM(L1.ad),fdM(L2.ad)])}${r('&nbsp;&nbsp;материалы и эквайринг',['',fdM(L1.mat+L1.acq),fdM(L2.mat+L2.acq)])}
+  ${r(`Налог ${splTurn()?'с оборота':'на прибыль'} ${P('tax')}%`,['',fdM(L1.E.tax),fdM(L2.E.tax)])}
+  ${r('<b>Учредителям — сегодняшние оклады</b>',[`<b class="${F.np<0?'neg':''}">${fdM(F.np)}</b>`,`<b>${fdM(L1.A.np)}</b> · ${fdP(L1.A.np/L1.net)}`,`<b>${fdM(L2.A.np)}</b> · ${fdP(L2.A.np/L2.net)}`],'tot')}
+  ${r('<b>Учредителям — ожидаемые оклады</b>',['',`<b>${fdM(L1.E.np)}</b> · ${fdP(L1.E.np/L1.net)}`,`<b>${fdM(L2.E.np)}</b> · ${fdP(L2.E.np/L2.net)}`],'tot')}
+  ${r('Точка безубыточности (ожидаемые оклады)',['',fdM(L1.beE),fdM(L2.beE)])}
+  </tbody></table></div><div class="fd-leg">Млн сум.</div>
+  <h3 class="fd-h">3. Что нужно для 580 и 700 млн</h3>
+  <div class="tbl-wrap"><table>${head}<tbody>
+  ${r('Лидов (обращений)',['≈ 326',som(L1.leads),som(L2.leads)])}${r('Реклама, млн',['≈ 16',fdM(L1.ad),fdM(L2.ad)])}
+  ${r(`Первичных консультаций (${som(P('pC'))} сум)`,[som(P('fdFCons')),som(L1.cons),som(L2.cons)])}
+  ${r(`Новых клиентов (конверсия ${P('fdConv')}%)`,['≈ 9',fdN1(L1.K),fdN1(L2.K)])}
+  ${L1.cl.map((x,i)=>r('&nbsp;&nbsp;'+esc(x.n),['',fdN1(x.k),fdN1(L2.cl[i].k)])).join('')}
+  ${r('Занятий в месяц (по 30 мин)',['',som(L1.ses),som(L2.ses)])}
+  ${r(`<b>Специалистов</b> (${som(L1.cap)} занятий на человека)`,[`<b>${F.spec}</b>`,`<b>${L1.spec}</b>`,`<b>${L2.spec}</b>`],'tot')}
+  ${r('<b>Администраторов</b>',[`<b>${F.adm}</b>`,`<b>${L1.adm}</b>`,`<b>${L2.adm}</b>`],'tot')}
+  ${r(`Максимум специалистов, чтобы ФОТ ≤ ${P('shW')}% (ожид. оклады)`,['',L1.maxSpec,L2.maxSpec])}
+  </tbody></table></div>
+  <div class="fd-note">${[L1,L2].map(L=>`<b>${mln(L.T)}</b>: лиды ${som(L.leads)} → консультации ${som(L.cons)} → новые клиенты ${fdN1(L.K)} → специалисты ${L.spec}, администраторы ${L.adm}. ФОТ при ожидаемых окладах — ${fdP(L.fotE/L.net)}${L.fotE>L.capFot?` — <span class="neg">выше лимита на ${fdM(L.fotE-L.capFot)} млн. ФОТ: руководство и сервис ${fdM(L.baseE)}, специалисты ${fdM(L.spec*L.sE)}, администраторы ${fdM(L.adm*L.aE)} млн. Выход: поднять средний чек или пересмотреть ожидаемые оклады</span>`:', в пределах лимита'}.`).join('<br>')}</div>
+  <h3 class="fd-h">4. План 2027 по месяцам</h3>
+  <div class="tbl-wrap"><table><thead><tr><th>Месяц</th><th class="n">Выручка</th><th class="n">ФОТ (ожид.)</th><th class="n">Расходы</th><th class="n">Учредителям</th><th class="n">Лиды</th><th class="n">Консультации</th><th class="n">Специалисты</th></tr></thead><tbody>
+  ${['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'].map((mo,i)=>{const L=i<6?L1:L2;return `<tr><td>${mo}</td><td class="n">${fdM(L.T)}</td><td class="n">${fdM(L.fotE)}</td><td class="n">${fdM(L.opex)}</td><td class="n">${fdM(L.E.np)}</td><td class="n">${som(L.leads)}</td><td class="n">${som(L.cons)}</td><td class="n">${L.spec}</td></tr>`}).join('')}
+  <tr class="tot"><td>Год</td><td class="n">${fdM(yr)}</td><td class="n">${fdM(6*L1.fotE+6*L2.fotE)}</td><td class="n">${fdM(6*L1.opex+6*L2.opex)}</td><td class="n">${fdM(yrE)}</td><td class="n">${som(6*L1.leads+6*L2.leads)}</td><td class="n">${som(6*L1.cons+6*L2.cons)}</td><td></td></tr></tbody></table></div>
+  <div class="fd-leg">Млн сум. При сегодняшних окладах учредителям за год — ${mln(yrA)}.</div>
+  <h3 class="fd-h">5. Допущения</h3>
+  <div class="fd-leg" style="font-size:13px;line-height:1.6">Услуги: ${fdSvcL().map(x=>`${esc(x.n)} — ${fdM(x.p)} млн, ${x.sh}% выручки`).join('; ')}; первичная консультация — ${som(P('pC'))} сум.<br>
+  Воронка: лид → консультация ${P('c0')}%, консультация → клиент ${P('fdConv')}%, лид $${P('cpl')} × ${som(P('usdAd'))} сум. Загрузка: ${P('norm')} занятий в день × ${P('days')} дней × ${P('load')}%.<br>
+  Оклады — из «Цели 33/33/33 → ФОТ по штатке» (утверждённые и ожидаемые), соцналог ${P('soc')}%. Постоянные расходы — из «Вводных»: ${mln(L1.fixO)} в месяц. Налоги: НДС ${P('vat')}%, налог ${splTurn()?'с оборота':'на прибыль'} ${P('tax')}%.<br>
+  Факт 2026 — выписки и касса из 1С и управленческая сводка за январь–${['','январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][F.m]}.</div>`;
+  return h}
+function vFounders(){if(!st.loaded.has('plan'))return `<div class="panel empty">Загружаю данные…</div>`;
+  const w=st.canWrite,dis=w?'':'disabled';const P=SV;
+  const inp=(k,l)=>`<label class="spl-f"><span>${l}</span><input class="spl-num" data-sp="p.${k}" type="text" inputmode="decimal" value="${som(P(k))}" ${dis}></label>`;
+  const svc=fdSvcL();
+  let h=`<div class="page-h"><div><h1>Итоги 2026 и план 2027</h1><div class="sub">ООО "NEURO KIDS" · ${esc(TABSUB.founders)}</div></div><div class="sp"></div><button class="btn" data-act="fdPdf">Скачать PDF</button></div>
+  <section class="panel">${fdReport()}</section>
+  <section class="panel"><div class="panel-h"><div><h2>Вводные отчёта</h2><div class="note">Поменяйте цифру — отчёт выше пересчитается и сохранится. Штат и оклады — во вкладке «Цель 33/33/33 → ФОТ по штатке», постоянные расходы, налоги и воронка — там же во «Вводных».</div></div></div>
+   <div class="spl-grid">${inp('fdH1','Выручка в месяц, январь–июнь')}${inp('fdH2','Выручка в месяц, июль–декабрь')}${inp('pC','Первичная консультация, сум')}${inp('fdConv','Консультация → клиент, %')}${inp('c0','Лид → консультация, %')}${inp('cpl','Цена лида, $')}</div>
+   <h3 class="spl-h">Услуги</h3><div class="tbl-wrap"><table><thead><tr><th>Услуга</th><th class="n">Цена, сум</th><th class="n">Занятий по 30 мин на клиента</th><th class="n">Материалы на клиента</th><th class="n">Доля выручки, %</th><th></th></tr></thead><tbody>
+   ${svc.map((x,i)=>`<tr><td><input class="spl-txt" data-spt="fdSvc.${i}.n" type="text" value="${esc(x.n)}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.p" type="text" value="${som(x.p)}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.s" type="text" value="${x.s}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.m" type="text" value="${som(x.m)}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.sh" type="text" value="${x.sh}" ${dis}></td><td>${w?`<button class="btn danger sm" data-act="fdSvcDel" data-id="${i}" title="Удалить услугу">✕</button>`:''}</td></tr>`).join('')}
+   <tr class="tot"><td>Итого долей</td><td></td><td></td><td></td><td class="n ${Math.abs(svc.reduce((a,x)=>a+x.sh,0)-100)>0.5?'neg':''}">${svc.reduce((a,x)=>a+x.sh,0)}%</td><td></td></tr></tbody></table></div>
+   ${w?`<div style="margin-top:8px"><button class="btn" data-act="fdSvcAdd">+ Добавить услугу</button></div>`:''}
+   <div class="note" style="margin-top:8px">Первичная консультация считается отдельно — от числа новых клиентов. Если доли не дают в сумме 100%, отчёт приводит их к 100% пропорционально.</div>
+   <h3 class="spl-h">Факт 2026</h3><div class="spl-grid">${inp('fdFMonths','Месяцев в факте')}${inp('fdFRev','Выручка')}${inp('fdFVat','НДС')}${inp('fdFFot','ФОТ')}${inp('fdFRent','Аренда')}${inp('fdFOther','Прочие расходы')}${inp('fdFTax','Налог на прибыль уплачен')}${inp('fdFDiv','Выплачено учредителям')}${inp('fdFCons','Консультаций в месяц')}</div>
+  </section>
+  <div class="fd-dl"><button class="btn primary" data-act="fdPdf">Скачать отчёт для собственника (PDF)</button><button class="btn" data-act="fdPrint">Распечатать</button><div class="note">Файл собирается из актуальных цифр системы в момент нажатия.</div></div>`;
+  return h}
+const FD_CSS=`.fd-lead{font-size:15.5px;line-height:1.55;margin:0 0 6px}.fd-h{font-size:17px;margin:22px 0 8px;padding-top:10px;border-top:3px solid #6b5bd6;color:#2b2a6b}
+.fd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.fd-cards div{border:1px solid #e2e1ee;border-radius:10px;padding:10px 12px}.fd-cards b{display:block;font-size:21px;color:#2b2a6b;white-space:nowrap}.fd-cards span{font-size:12px;color:#6a6a80}.fd-cards .neg b{color:#c8102e}
+.fd-note{background:#f5f4fc;border-left:4px solid #6b5bd6;padding:10px 14px;margin:10px 0;font-size:14px;line-height:1.55}.fd-note.r{background:#fff1f1;border-color:#c8102e}
+.fd-bar{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-size:13px;margin:6px 0}.fd-track{display:flex;height:24px;border-radius:6px;overflow:hidden;background:#eee}.fd-track i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden}
+.fd-f{background:#6b5bd6}.fd-o{background:#a39ae6}.fd-p{background:#0f7a45}.fd-l{background:#c8102e}.fd-leg{font-size:12.5px;color:#6a6a80;margin:4px 0 8px}
+.neg{color:#c8102e}.pos{color:#0f7a45}.fd-dl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:18px 0 30px;padding:16px;border:2px dashed #6b5bd6;border-radius:12px}`;
+(()=>{const s=document.createElement('style');s.textContent=FD_CSS;document.head.appendChild(s)})();
+XACT.fdPrint=()=>{const w=window.open('','_blank');if(!w){toast('Разрешите всплывающие окна, чтобы распечатать');return}
+  w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>NEURO KIDS — итоги 2026 и план 2027</title><style>@page{size:A4;margin:14mm 12mm}body{font:12.5px/1.5 Arial,sans-serif;color:#16162b;margin:0}h1{font-size:24px;color:#2b2a6b;margin:0 0 4px}table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0;break-inside:avoid}th{background:#2b2a6b;color:#fff;text-align:left;padding:5px 6px}td{border-bottom:1px solid #e2e1ee;padding:4px 6px}.n{text-align:right;white-space:nowrap}tr.tot td{font-weight:700;background:#f5f4fc}.fd-h,.fd-note,.fd-cards{break-inside:avoid}.fd-h{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}${FD_CSS}</style></head><body><div style="color:#6a6a80;font-size:11px">ООО «NEURO KIDS» · финансовая модель · ${new Date().toLocaleDateString('ru-RU')}</div><h1>Итоги 2026 года и план на 2027</h1>${fdReport()}</body></html>`);
+  w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)};
+XACT.fdSvcAdd=()=>splEdit(S=>{if(!Array.isArray(S.fdSvc))S.fdSvc=fdSvcL();S.fdSvc.push({n:'Новая услуга',p:0,s:0,m:0,sh:0})});
+XACT.fdSvcDel=b=>splEdit(S=>{if(!Array.isArray(S.fdSvc))S.fdSvc=fdSvcL();S.fdSvc.splice(+b.dataset.id,1)});
+/* навигация: только планирование */
+function navFull(){try{return localStorage.getItem('nk-fullnav')==='1'}catch(e){return false}}
+function navGroups(){return navFull()?NAVG:NAVG.filter(g=>g[0]==='HR и эффективность'||g[0]==='Система').map(g=>g[0]==='Система'?[g[0],g[1].filter(k=>k==='access')]:g)}
+XACT.navAll=()=>{try{localStorage.setItem('nk-fullnav',navFull()?'0':'1')}catch(e){}schedule()};
+/* скачать PDF отчёта собственнику по актуальным цифрам */
+function fdLoad(src){return new Promise((ok,no)=>{if(window.html2pdf)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+XACT.fdPdf=async b=>{if(b)b.disabled=true;toast('Готовлю PDF…');
+  try{await fdLoad('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    const el=document.createElement('div');el.style.cssText='width:780px;padding:6px 10px;font:12.5px/1.5 Arial,sans-serif;color:#16162b;background:#fff';
+    el.innerHTML=`<style>${FD_CSS}table{border-collapse:collapse;width:100%;font-size:11.5px;margin:6px 0}th{background:#2b2a6b;color:#fff;text-align:left;padding:5px 6px}td{border-bottom:1px solid #e2e1ee;padding:4px 6px}.n{text-align:right;white-space:nowrap}tr.tot td{font-weight:700;background:#f5f4fc}tr,.fd-cards,.fd-note,.fd-bar{page-break-inside:avoid;break-inside:avoid}.fd-h{page-break-after:avoid}</style>
+      <div style="color:#6a6a80;font-size:11px">ООО «NEURO KIDS» · финансовая модель · ${new Date().toLocaleDateString('ru-RU')}</div><h1 style="font-size:24px;color:#2b2a6b;margin:0 0 6px">Итоги 2026 года и план на 2027</h1>${fdReport()}`;
+    const d=new Date(),fn=`NEURO_KIDS_otchet_sobstvenniku_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`;
+    await window.html2pdf().set({margin:[10,8,12,8],filename:fn,image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.fd-cards','.fd-note','.fd-bar','.fd-h']}}).from(el).save();
+    toast('Отчёт скачан: '+fn)}
+  catch(e){console.error(e);toast('Не получилось собрать PDF — открываю печать, выберите «Сохранить как PDF»');XACT.fdPrint()}
+  finally{if(b)b.disabled=false}};
+
 /* текстовые поля и списки вкладки «Цель 33/33/33» */
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.spt||!st.canWrite)return;const path=t.dataset.spt.split('.');
-  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));if(path[0]==='staffL'&&!Array.isArray(S.staffL))S.staffL=splMat();if(path[0]==='fixL'&&!Array.isArray(S.fixL))S.fixL=splFixL();
+  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));if(path[0]==='staffL'&&!Array.isArray(S.staffL))S.staffL=splMat();if(path[0]==='fixL'&&!Array.isArray(S.fixL))S.fixL=splFixL();if(path[0]==='fdSvc'&&!Array.isArray(S.fdSvc))S.fdSvc=fdSvcL();
   const o=S[path[0]][+path[1]];if(!o)return;o[path[2]]=String(t.value).trim();splSave(S)});
 async function splSave(S){st.plan={...(st.plan||{}),split:S};schedule();if(!st.db)return;try{await st.db.doc('plan/main').set(st.plan)}catch(err){toast(writeErr(err))}}
 const splEdit=f=>{if(!st.canWrite)return;const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));f(S);splSave(S)};
@@ -4883,7 +5009,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset|
   const path=t.dataset.sp.split('.');let v;
   if(t.type==='checkbox')v=t.checked?1:0;
   else{const c=String(t.value).replace(/[\s  ]/g,'').replace(',','.');if(c==='')v=null;else{v=parseFloat(c);if(!isFinite(v)||v<0){toast('Введите число не меньше нуля, например 5 000 000 000');schedule();return}}}
-  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));if(path[0]==='staffL'&&!Array.isArray(S.staffL))S.staffL=splMat();if(path[0]==='fixL'&&!Array.isArray(S.fixL))S.fixL=splFixL();let o=S;
+  const S=JSON.parse(JSON.stringify((st.plan&&st.plan.split)||{}));if(path[0]==='staffL'&&!Array.isArray(S.staffL))S.staffL=splMat();if(path[0]==='fixL'&&!Array.isArray(S.fixL))S.fixL=splFixL();if(path[0]==='fdSvc'&&!Array.isArray(S.fdSvc))S.fdSvc=fdSvcL();let o=S;
   for(let i=0;i<path.length-1;i++){if(!o[path[i]]||typeof o[path[i]]!=='object')o[path[i]]={};o=o[path[i]]}
   const last=path[path.length-1];if(v==null)delete o[last];else o[last]=v;
   st.plan={...(st.plan||{}),split:S};schedule();
@@ -5439,8 +5565,9 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='2.2';
+const NK_VERSION='2.3';
 const NK_CHANGES=[
+  ['2.3','15.12.2026',['Новая вкладка «Итоги 2026 и план 2027» — отчёт учредителям: факт 2026, ступени 580 и 700 млн в месяц, доли 33/33/33, штат, лиды, консультации, план по месяцам','Кнопка «Скачать отчёт для собственника (PDF)» — файл собирается из актуальных цифр','В меню по умолчанию только «HR и эффективность»; остальные разделы — кнопкой «Показать все разделы»','Услуги отчёта можно добавлять и удалять']],
   ['2.2','02.12.2026',['«Финмодель и KPI»: если цель года записана без нулей (например 8 000 000 вместо 8 000 000 000) или не задана, модель берёт цель из «Цели 33/33/33»']],
   ['2.1','02.12.2026',['«Цель 33/33/33»: диагностика убрана из расчёта; в «ФОТ по штатке» можно добавлять, удалять и переименовывать позиции, менять роль и соцналог; постоянные расходы во «Вводных» — свой список статей','Видно, от какой суммы считается лимит 33% (цель, НДС, база)','«Финмодель и KPI»: в полях можно писать «8,4 млрд», «700 млн»; если цель года без нулей или отличается от «Цели 33/33/33» — подсказка и кнопка исправить','«Прибыльность услуг»: недостающие данные (кто ведёт услугу и доля времени, план, цена, материалы, длительность) вписываются прямо в «Проверке данных»']],
   ['2.0','02.12.2026',['«Цель 33/33/33»: раздел «Сегодня → 580 → 700» — три ступени с воронкой, штатом, ФОТ по нынешним и ожидаемым окладам и долями 33/33/33']],
@@ -5484,6 +5611,9 @@ blobOf=async f=>NKB.blob(f.assetId);
 TABS.push(['files','Файлы'],['access','Пользователи и доступы']);
 const ai=TABS.findIndex(t=>t[0]==='audit');if(ai>=0)TABS[ai]=['audit','Журнал действий'];
 const g=NAVG[NAVG.length-1];g[0]='Система';g[1]=['ref','files','access','audit'];
+TABS.push(['founders','Итоги 2026 и план 2027']);NAVG.find(x=>x[0]==='HR и эффективность')[1].unshift('founders');
+TABSUB.founders='отчёт учредителям: что было в 2026 и что нужно для 580 и 700 млн в месяц';
+ICO.founders='<path d="M4 17V10M8.5 17V6M13 17v-5M17.5 17V8"/><path d="M3 17.5h16"/>';
 Object.assign(ICO,{files:'<path d="M3.5 6.5a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2z"/><path d="M10.5 9.5v5M8.3 11.7l2.2-2.2 2.2 2.2"/>',
   access:'<circle cx="8" cy="7" r="3"/><path d="M2.5 17c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><rect x="13.5" y="9.5" width="5" height="4" rx="1"/><path d="M14.5 9.5V8a1.5 1.5 0 0 1 3 0v1.5"/>',
   audit:'<path d="M5 3.5h8l3 3v11H5z"/><path d="M8 9h5M8 12h5M8 15h3"/>'});
