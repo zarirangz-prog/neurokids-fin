@@ -4608,9 +4608,9 @@ function vProfit(){
 
 
 /* =================== Цель 33/33/33: доли, безубыточность, воронка, штат =================== */
-const SPL_DEF={target:7.68e9,fdH1:580000000,fdH2:700000000,fdConv:45,fdFMonths:10,fdFRev:2867636500,fdFVat:307246768,fdFFot:1443910888,fdFRent:451440000,fdFOther:310067667,fdFTax:114071785,fdFDiv:0,fdFCons:34,tdRev:null,tdCons:34,tdKids:null,s2Cons:100,s2Conv:30,s2Pkg:19333333,s2Oth:0,s3Rev:700000000,s3Conv:30,s3Oth:0,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
+const SPL_DEF={target:7.68e9,fdH1:580000000,fdH2:700000000,fdConv:45,fdFMonths:10,fdFRev:2867636500,fdFVat:238563375,fdVat:0,fdTax:0,fdTurn:1,fdFFot:1443910888,fdFRent:451440000,fdFOther:310067667,fdFTax:80728862,fdFDiv:0,fdFCons:34,tdRev:null,tdCons:34,tdKids:null,s2Cons:100,s2Conv:30,s2Pkg:19333333,s2Oth:0,s3Rev:700000000,s3Conv:30,s3Oth:0,vat:null,tax:null,dtax:5,soc:12,shF:33,shW:33,shO:33,usd:11902,usdAd:14000,inv:100000,pay:3,eq:15000,
   pC:450000,pD:750000,p1:20467790,p2:11696760,oth:2,c0:15,cD:83,c1:30,r2:53,r3:25,cpl:2.5,s1:80.64,s2:39.32,norm:12,days:22,load:100,adm:450,rec:1,
-  xD:300000,m1:128100,m2:60800,acq:1.2,f1:45144000,f2:2500000,f3:650000,f4:400000,f5:7000000,f6:1500000,f7:6192373,scen:100,factFot:1444000000,factFotM:10};
+  xD:300000,m1:128100,m2:60800,acq:0.41,f1:45144000,f2:2540000,f3:655000,f4:360000,f5:7540000,f6:3770000,f7:6192373,scen:100,factFot:1444000000,factFotM:10};
 // ФИО, должность, утверждённый оклад, ожидаемый оклад, соцналог, роль (spec / adm / other)
 const SPL_STAFF=[
  ['Ким Елена Георгиевна','Заместитель генерального директора',10800000,14800000,1,'other'],
@@ -4871,12 +4871,14 @@ function vSplit(){
 }
 
 /* ---------- Итоги 2026 и план 2027 (отчёт учредителям) ---------- */
-const FD_SVC=[{n:'Интенсив (15 дней: 60 занятий + Томатис 30 ч)',p:25500000,s:90,m:150000,sh:45},{n:'Занятия по пакету (54 занятия в месяц)',p:12150000,s:54,m:100000,sh:40},{n:'Томатис (30 ч)',p:12000000,s:30,m:0,sh:15}];
+const FD_SVC=[{n:'Интенсив (15 дней: 60 занятий + Томатис 30 ч)',p:25500000,s:90,m:0,sh:45},{n:'Занятия по пакету (54 занятия в месяц)',p:12150000,s:54,m:0,sh:40},{n:'Томатис (30 ч)',p:12000000,s:30,m:0,sh:15}];
+const FD_EXP26=[['ФОТ (зарплата с налогами и бонусами)',1443910888],['Аренда помещения',451440000],['Реклама (Meta через Admixer, таргетолог)',88420879],['Сторонние услуги (юрист, фото/видео, прочие)',75376007],['Амортизация оборудования',61923730],['Материалы',37655626],['Коммунальные (свет, газ, вода, ТБО)',24235065],['Эквайринг и услуги банка',11728659],['Интернет и связь',6153826],['ККМ, страховка, медосмотр',3594675],['Пособия по уходу за ребёнком',979200]];
+const FD_M26={rev:[410050000,460626000,294285000,328220000,308046000,304447500,241834000,235359000,125619000,159150000],vat:[43933929,49352786,31530536,35166429,33004929,32619375,12955393,0,0,0],exp:[237772697,184026797,254541808,218212926,215916845,226374873,228503004,211794225,202881318,225394063],fot:[167743184,121350320,182441112,147513688,133369488,133091560,154421456,131947200,128486400,143546480]};
 const fdSvcL=()=>{const L=SPL().fdSvc;return (Array.isArray(L)?L:FD_SVC).map(x=>({n:x.n||'',p:+x.p||0,s:+x.s||0,m:+x.m||0,sh:+x.sh||0}))};
 const fdN1=x=>isFinite(x)?(Math.round(x*10)/10).toLocaleString('ru-RU'):'—';
 const fdM=x=>isFinite(x)?(x/1e6).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
 const fdP=x=>isFinite(x)?(Math.round(x*1000)/10).toLocaleString('ru-RU')+'%':'—';
-function fdLevel(T){const P=SV,vat=P('vat')/100,soc=1+P('soc')/100,conv=Math.max(0.01,P('fdConv')/100),c0=Math.max(0.01,P('c0')/100),turn=splTurn(),tax=P('tax')/100;
+function fdLevel(T){const P=SV,vat=P('fdVat')/100,soc=1+P('soc')/100,conv=Math.max(0.01,P('fdConv')/100),c0=Math.max(0.01,P('c0')/100),turn=!!P('fdTurn'),tax=P('fdTax')/100;
   const svc=fdSvcL().filter(x=>x.p>0&&x.sh>0),shT=svc.reduce((a,x)=>a+x.sh,0)||1,inv=svc.reduce((a,x)=>a+(x.sh/shT)/x.p,0);
   const Rs=T/(1+P('pC')/conv*inv),K=Rs*inv,cons=K/conv,leads=cons/c0;
   const cl=svc.map(x=>{const k=Rs*(x.sh/shT)/x.p;return{n:x.n,k,ses:k*x.s,m:k*x.m}});
@@ -4903,24 +4905,33 @@ function fdReport(){const P=SV,F=fdFact(),L1=fdLevel(P('fdH1')),L2=fdLevel(P('fd
   const r=(lab,v,cls)=>`<tr class="${cls||''}"><td>${lab}</td>${v.map(x=>`<td class="n">${x}</td>`).join('')}</tr>`;
   const sh=(v,n,c)=>`<span class="${v/n>c/100+0.0005?'neg':'pos'}">${fdP(v/n)}</span>`;
   const head=`<thead><tr><th>В месяц</th><th class="n">2026 факт</th><th class="n">1-е полугодие: ${fdM(L1.T)}</th><th class="n">2-е полугодие: ${fdM(L2.T)}</th></tr></thead>`;
-  let h=`<p class="fd-lead">В 2026 году центр заработал <b>${mln(F.revY)}</b> за ${F.m} мес. — в среднем <b>${mln(F.rev)}</b> в месяц, ФОТ занял <b>${fdP(F.fot/F.net)}</b> выручки${P('vat')>0?' без НДС':''} вместо ${P('shW')}%. План 2027: январь–июнь — <b>${mln(L1.T)}</b> в месяц, июль–декабрь — <b>${mln(L2.T)}</b>. За год <b>${mln(yr)}</b>, учредителям — около <b>${mln(yrE)}</b> при ожидаемых окладах.</p>
+  let h=`<p class="fd-lead">В 2026 году центр заработал <b>${mln(F.revY)}</b> за ${F.m} мес. — в среднем <b>${mln(F.rev)}</b> в месяц, ФОТ занял <b>${fdP(F.fot/F.net)}</b> выручки вместо ${P('shW')}%. НДС и налог на прибыль центр платил до 15 июля 2026, после — нет. План 2027: январь–июнь — <b>${mln(L1.T)}</b> в месяц, июль–декабрь — <b>${mln(L2.T)}</b>. За год <b>${mln(yr)}</b>, учредителям — около <b>${mln(yrE)}</b> при ожидаемых окладах.</p>
   <h3 class="fd-h">1. Итоги 2026 года</h3>
   <div class="fd-cards"><div><b>${mln(F.revY)}</b><span>выручка за ${F.m} мес.</span></div><div><b>${mln(F.fot)}</b><span>ФОТ в месяц · ${fdP(F.fot/F.net)}</span></div><div><b>${mln(F.opex)}</b><span>расходы в месяц · ${fdP(F.opex/F.net)}</span></div><div class="${F.pbtY<0?'neg':''}"><b>${mln(F.pbtY)}</b><span>прибыль до налога за ${F.m} мес.</span></div><div><b>${F.people} чел.</b><span>штат сейчас: ${F.spec} специалистов, ${F.adm} админа · ФОТ по окладам ${mln(F.fotNow)} в месяц</span></div></div>
-  <div class="fd-note r"><b>Тренд ухудшается.</b> Январь–февраль — около 435 млн в месяц, сентябрь–октябрь — около 142 млн. С июля центр в убытке: за июль–октябрь около −188 млн. Налог на прибыль уплачен ${mln(P('fdFTax'))}.${P('fdFDiv')?` Выплачено учредителям — ${mln(P('fdFDiv'))}.`:' Выплаты учредителям в выписках отдельно не выделены.'}</div>
+  <div class="fd-note r"><b>Тренд ухудшается.</b> Январь–июнь — прибыль до налога 543 млн, июль–октябрь — убыток около 120 млн (сентябрь −77, октябрь −66 млн). Выручка: январь–февраль около 435 млн в месяц, сентябрь–октябрь — около 142 млн. НДС начислен за январь — 15 июля (${mln(P('fdFVat'))}), налог на прибыль — за I и II кварталы (${mln(P('fdFTax'))}); с 15 июля эти налоги не платятся.${P('fdFDiv')?` Выплачено учредителям — ${mln(P('fdFDiv'))}.`:' Выплаты учредителям в выписках отдельно не выделены.'}</div>
   ${fdBar('2026, в месяц',F.net,F.fot,F.opex,F.pbt)}
+  <h3 class="fd-h">Расходы 2026 по статьям (январь–октябрь)</h3>
+  <div class="tbl-wrap"><table><thead><tr><th>Статья</th><th class="n">За 10 мес.</th><th class="n">В месяц</th><th class="n">% выручки</th></tr></thead><tbody>
+  ${FD_EXP26.map(([n,v])=>`<tr><td>${n}</td><td class="n">${fdM(v)}</td><td class="n">${fdM(v/10)}</td><td class="n">${fdP(v/2867636500)}</td></tr>`).join('')}
+  <tr class="tot"><td>Итого расходов</td><td class="n">${fdM(2205418555)}</td><td class="n">${fdM(220541856)}</td><td class="n">${fdP(2205418555/2867636500)}</td></tr></tbody></table></div>
+  <h3 class="fd-h">2026 по месяцам</h3>
+  <div class="tbl-wrap"><table><thead><tr><th>Месяц</th><th class="n">Выручка</th><th class="n">НДС</th><th class="n">ФОТ</th><th class="n">Все расходы</th><th class="n">Прибыль до налога</th></tr></thead><tbody>
+  ${['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь'].map((mo,i)=>{const p=FD_M26.rev[i]-FD_M26.vat[i]-FD_M26.exp[i];return `<tr><td>${mo}</td><td class="n">${fdM(FD_M26.rev[i])}</td><td class="n">${FD_M26.vat[i]?fdM(FD_M26.vat[i]):'—'}</td><td class="n">${fdM(FD_M26.fot[i])}</td><td class="n">${fdM(FD_M26.exp[i])}</td><td class="n ${p<0?'neg':''}">${fdM(p)}</td></tr>`}).join('')}
+  <tr class="tot"><td>Итого</td><td class="n">${fdM(2867636500)}</td><td class="n">${fdM(238563375)}</td><td class="n">${fdM(1443910888)}</td><td class="n">${fdM(2205418555)}</td><td class="n">${fdM(423654570)}</td></tr></tbody></table></div>
+  <div class="fd-leg">Млн сум. НДС — 12% от выручки за январь–июнь и первую половину июля.</div>
   <h3 class="fd-h">2. Сколько нужно зарабатывать, чтобы держать ${P('shW')} / ${P('shO')} / ${P('shF')}</h3>
   ${fdBar('2026 факт',F.net,F.fot,F.opex,F.pbt)}${fdBar(fdM(L1.T)+' млн',L1.net,L1.fotE,L1.opex,L1.E.pbt)}${fdBar(fdM(L2.T)+' млн',L2.net,L2.fotE,L2.opex,L2.E.pbt)}
-  <div class="fd-leg">Доли от выручки${P('vat')>0?' без НДС':''}; 580 и 700 — при ожидаемых окладах.</div>
+  <div class="fd-leg">Доли от выручки без НДС; 580 и 700 — при ожидаемых окладах.</div>
   <div class="tbl-wrap"><table>${head}<tbody>
   ${r('<b>Выручка</b>',[fdM(F.rev),fdM(L1.T),fdM(L2.T)],'tot')}
-  ${P('vat')>0?r(`НДС ${P('vat')}%`,[fdM(F.vat),fdM(L1.vatS),fdM(L2.vatS)])+r('Выручка без НДС — база для долей',[fdM(F.net),fdM(L1.net),fdM(L2.net)]):''}
+  ${r(`НДС (2026 — до 15 июля; план — ${P('fdVat')}%)`,[fdM(F.vat),fdM(L1.vatS),fdM(L2.vatS)])}${r('Выручка без НДС — база для долей',[fdM(F.net),fdM(L1.net),fdM(L2.net)])}
   ${r(`Лимит ФОТ ${P('shW')}%`,['',fdM(L1.capFot),fdM(L2.capFot)])}
   ${r('ФОТ при сегодняшних окладах',[fdM(F.fot)+' факт',fdM(L1.fotA)+' · '+sh(L1.fotA,L1.net,P('shW')),fdM(L2.fotA)+' · '+sh(L2.fotA,L2.net,P('shW'))])}
   ${r('ФОТ при ожидаемых окладах',['',fdM(L1.fotE)+' · '+sh(L1.fotE,L1.net,P('shW')),fdM(L2.fotE)+' · '+sh(L2.fotE,L2.net,P('shW'))])}
   ${r(`Лимит оперативных расходов ${P('shO')}%`,['',fdM(L1.capOpex),fdM(L2.capOpex)])}
   ${r('Оперативные расходы',[fdM(F.opex),fdM(L1.opex)+' · '+sh(L1.opex,L1.net,P('shO')),fdM(L2.opex)+' · '+sh(L2.opex,L2.net,P('shO'))])}
   ${r('&nbsp;&nbsp;постоянные (аренда и др.)',['',fdM(L1.fixO),fdM(L2.fixO)])}${r('&nbsp;&nbsp;реклама',['',fdM(L1.ad),fdM(L2.ad)])}${r('&nbsp;&nbsp;материалы и эквайринг',['',fdM(L1.mat+L1.acq),fdM(L2.mat+L2.acq)])}
-  ${r(`Налог ${splTurn()?'с оборота':'на прибыль'} ${P('tax')}%`,['',fdM(L1.E.tax),fdM(L2.E.tax)])}
+  ${r(`Налоги (2026 — на прибыль за I–II кв.; план — ${P('fdTurn')?'с оборота':'на прибыль'} ${P('fdTax')}%)`,[fdM(P('fdFTax')/F.m),fdM(L1.E.tax),fdM(L2.E.tax)])}
   ${r('<b>Учредителям — сегодняшние оклады</b>',[`<b class="${F.np<0?'neg':''}">${fdM(F.np)}</b>`,`<b>${fdM(L1.A.np)}</b> · ${fdP(L1.A.np/L1.net)}`,`<b>${fdM(L2.A.np)}</b> · ${fdP(L2.A.np/L2.net)}`],'tot')}
   ${r('<b>Учредителям — ожидаемые оклады</b>',['',`<b>${fdM(L1.E.np)}</b> · ${fdP(L1.E.np/L1.net)}`,`<b>${fdM(L2.E.np)}</b> · ${fdP(L2.E.np/L2.net)}`],'tot')}
   ${r('Точка безубыточности (ожидаемые оклады)',['',fdM(L1.beE),fdM(L2.beE)])}
@@ -4945,7 +4956,7 @@ function fdReport(){const P=SV,F=fdFact(),L1=fdLevel(P('fdH1')),L2=fdLevel(P('fd
   <h3 class="fd-h">5. Допущения</h3>
   <div class="fd-leg" style="font-size:13px;line-height:1.6">Услуги: ${fdSvcL().map(x=>`${esc(x.n)} — ${fdM(x.p)} млн, ${x.sh}% выручки`).join('; ')}; первичная консультация — ${som(P('pC'))} сум.<br>
   Воронка: лид → консультация ${P('c0')}%, консультация → клиент ${P('fdConv')}%, лид $${P('cpl')} × ${som(P('usdAd'))} сум. Загрузка: ${P('norm')} занятий в день × ${P('days')} дней × ${P('load')}%.<br>
-  Оклады — из «Цели 33/33/33 → ФОТ по штатке» (утверждённые и ожидаемые), соцналог ${P('soc')}%. Постоянные расходы — из «Вводных»: ${mln(L1.fixO)} в месяц. Налоги: НДС ${P('vat')}%, налог ${splTurn()?'с оборота':'на прибыль'} ${P('tax')}%.<br>
+  Оклады — из «Цели 33/33/33 → ФОТ по штатке» (утверждённые и ожидаемые), соцналог ${P('soc')}%. Постоянные расходы — из «Вводных»: ${mln(L1.fixO)} в месяц. Налоги в плане: НДС ${P('fdVat')}%, налог ${P('fdTurn')?'с оборота':'на прибыль'} ${P('fdTax')}% — как центр работает с 15 июля 2026.${P('fdTax')===0?` Если в 2027 появится налог с оборота 4%, это ${fdM(L1.T*0.04)} и ${fdM(L2.T*0.04)} млн в месяц.`:''}<br>
   Факт 2026 — выписки и касса из 1С и управленческая сводка за январь–${['','январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][F.m]}.</div>`;
   return h}
 function vFounders(){if(!st.loaded.has('plan'))return `<div class="panel empty">Загружаю данные…</div>`;
@@ -4955,7 +4966,7 @@ function vFounders(){if(!st.loaded.has('plan'))return `<div class="panel empty">
   let h=`<div class="page-h"><div><h1>Итоги 2026 и план 2027</h1><div class="sub">ООО "NEURO KIDS" · ${esc(TABSUB.founders)}</div></div><div class="sp"></div><button class="btn" data-act="fdPdf">Скачать PDF</button></div>
   <section class="panel">${fdReport()}</section>
   <section class="panel"><div class="panel-h"><div><h2>Вводные отчёта</h2><div class="note">Поменяйте цифру — отчёт выше пересчитается и сохранится. Штат и оклады — во вкладке «Цель 33/33/33 → ФОТ по штатке», постоянные расходы, налоги и воронка — там же во «Вводных».</div></div></div>
-   <div class="spl-grid">${inp('fdH1','Выручка в месяц, январь–июнь')}${inp('fdH2','Выручка в месяц, июль–декабрь')}${inp('pC','Первичная консультация, сум')}${inp('fdConv','Консультация → клиент, %')}${inp('c0','Лид → консультация, %')}${inp('cpl','Цена лида, $')}</div>
+   <div class="spl-grid">${inp('fdH1','Выручка в месяц, январь–июнь')}${inp('fdH2','Выручка в месяц, июль–декабрь')}${inp('pC','Первичная консультация, сум')}${inp('fdConv','Консультация → клиент, %')}${inp('c0','Лид → консультация, %')}${inp('cpl','Цена лида, $')}${inp('fdVat','НДС в плане, %')}<label class="spl-f"><span>Налог в плане</span><select class="spl-num" data-sp="p.fdTurn" ${dis}><option value="1" ${P('fdTurn')?'selected':''}>с оборота</option><option value="0" ${P('fdTurn')?'':'selected'}>на прибыль</option></select></label>${inp('fdTax','Ставка налога, %')}</div>
    <h3 class="spl-h">Услуги</h3><div class="tbl-wrap"><table><thead><tr><th>Услуга</th><th class="n">Цена, сум</th><th class="n">Занятий по 30 мин на клиента</th><th class="n">Материалы на клиента</th><th class="n">Доля выручки, %</th><th></th></tr></thead><tbody>
    ${svc.map((x,i)=>`<tr><td><input class="spl-txt" data-spt="fdSvc.${i}.n" type="text" value="${esc(x.n)}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.p" type="text" value="${som(x.p)}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.s" type="text" value="${x.s}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.m" type="text" value="${som(x.m)}" ${dis}></td><td class="n"><input class="spl-num" data-sp="fdSvc.${i}.sh" type="text" value="${x.sh}" ${dis}></td><td>${w?`<button class="btn danger sm" data-act="fdSvcDel" data-id="${i}" title="Удалить услугу">✕</button>`:''}</td></tr>`).join('')}
    <tr class="tot"><td>Итого долей</td><td></td><td></td><td></td><td class="n ${Math.abs(svc.reduce((a,x)=>a+x.sh,0)-100)>0.5?'neg':''}">${svc.reduce((a,x)=>a+x.sh,0)}%</td><td></td></tr></tbody></table></div>
@@ -5565,8 +5576,9 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='2.3';
+const NK_VERSION='2.4';
 const NK_CHANGES=[
+  ['2.4','22.12.2026',['«Итоги 2026 и план 2027»: НДС и налог на прибыль 2026 — только до 15 июля; в плане свои ставки налогов (по умолчанию 0%)','Расходы 2026 по статьям и по месяцам; постоянные расходы плана обновлены по факту январь–октябрь']],
   ['2.3','15.12.2026',['Новая вкладка «Итоги 2026 и план 2027» — отчёт учредителям: факт 2026, ступени 580 и 700 млн в месяц, доли 33/33/33, штат, лиды, консультации, план по месяцам','Кнопка «Скачать отчёт для собственника (PDF)» — файл собирается из актуальных цифр','В меню по умолчанию только «HR и эффективность»; остальные разделы — кнопкой «Показать все разделы»','Услуги отчёта можно добавлять и удалять']],
   ['2.2','02.12.2026',['«Финмодель и KPI»: если цель года записана без нулей (например 8 000 000 вместо 8 000 000 000) или не задана, модель берёт цель из «Цели 33/33/33»']],
   ['2.1','02.12.2026',['«Цель 33/33/33»: диагностика убрана из расчёта; в «ФОТ по штатке» можно добавлять, удалять и переименовывать позиции, менять роль и соцналог; постоянные расходы во «Вводных» — свой список статей','Видно, от какой суммы считается лимит 33% (цель, НДС, база)','«Финмодель и KPI»: в полях можно писать «8,4 млрд», «700 млн»; если цель года без нулей или отличается от «Цели 33/33/33» — подсказка и кнопка исправить','«Прибыльность услуг»: недостающие данные (кто ведёт услугу и доля времени, план, цена, материалы, длительность) вписываются прямо в «Проверке данных»']],
