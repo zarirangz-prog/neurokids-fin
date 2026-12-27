@@ -4870,21 +4870,20 @@ function vSplit(){
   return h;
 }
 
-/* ---------- Итоги 2026 и план 2027 (отчёт учредителям, v2.5) ---------- */
-function fd3State(){const L=(SPL()&&SPL().fd3)||{};const S=JSON.parse(JSON.stringify(FD3_DEF));for(const k in L)if(L[k]!=null)S[k]=L[k];return S}
+/* ---------- Итоги 2026 и план 2027 (отчёт учредителям, v2.6) ---------- */
+function fd3State(){const L=(SPL()&&SPL().fd4)||{};const S=JSON.parse(JSON.stringify(FD3_DEF));for(const k in L)if(L[k]!=null)S[k]=L[k];return S}
 const FD3_DEF=(()=>{return {
- h1:580000000,h2:700000000,cons70:70,c0:15,conv:45,cpl:2.5,usd:14000,leadsAdm:450,
- nSpec:8,nTom:2,nAdm:3,perDay:10,days:21.7,load:100,tomKids:8,tomDays:15,
+ h1:580000000,h2:700000000,maxCons:76,c0:15,conv:45,cpl:2.5,usd:14000,leadsAdm:450,pkgMonths:1,
+ nSpec:8,nTom:2,nAdm:3,perDay:10,days:21.7,load:100,tomKids:8,
  pCons:450000,soc:12,capF:33,capO:33,capP:33,
- svc:[{n:'Интенсив (60 занятий + Томатис 15 дней)',p:25500000,s:60,t:1,sh:45},{n:'Занятия по пакету (54 занятия в месяц)',p:12150000,s:54,t:0,sh:40},{n:'Томатис (30 ч, 15 дней)',p:12000000,s:0,t:1,sh:15}],
- // оклады: 1-е полугодие / 2-е полугодие
+ svc:[{n:'Пакет 54 занятия в месяц',p:12150000,s:54,td:0,sh:55,kind:'pkg'},{n:'Томатис, 1 курс (30 ч, 15 дней)',p:12000000,s:0,td:15,sh:30,kind:'new'},{n:'Томатис, 2 курс (16 ч, 8 дней)',p:6400000,s:0,td:8,sh:15,kind:'rep'}],
  spec:[6400000,10000000],tom:[5700000,8000000],adm:[6500000,8000000],
  mg:[['Генеральный директор',12000000,19300000,1],['Заместитель ген. директора (первичные консультации)',10800000,14800000,1],['Исполнительный директор',7000000,15000000,1],['Бухгалтер',4200000,6000000,1],['Уборщик',4000000,4000000,1],['Уборщик',4000000,4000000,1],['Таргетолог (аутсорсинг)',4800000,4800000,0],['СММ (аутсорсинг)',5000000,5500000,0]],
- rent:45144000,util:2540000,net:655000,kkm:360000,serv:7540000,metod:3770000,dep:6192373,acq:0.41
+ rent:45144000,util:2710000,net:675000,kkm:360000,serv:8500000,metod:2440000,dep:6192373,acq:0.41
 };
 })();
-function fd3Run(S){const FM={rev:[410050000,460626000,294285000,328220000,308046000,304447500,241834000,235359000,125619000,159150000],vat:[43933929,49352786,31530536,35166429,33004929,32619375,12955393,0,0,0],exp:[237772697,184026797,254541808,218212926,215916845,226374873,228503004,211794225,202881318,225394063],fot:[167743184,121350320,182441112,147513688,133369488,133091560,154421456,131947200,128486400,143546480]};
-const FE=[['ФОТ (зарплата с налогами и бонусами)',1443910888],['Аренда помещения',451440000],['Реклама (Meta через Admixer, таргетолог)',88420879],['Сторонние услуги (юрист, фото/видео, прочие)',75376007],['Амортизация оборудования',61923730],['Материалы',37655626],['Коммунальные (свет, газ, вода, ТБО)',24235065],['Эквайринг и услуги банка',11728659],['Интернет и связь',6153826],['ККМ, страховка, медосмотр',3594675],['Пособия по уходу за ребёнком',979200]];
+function fd3Run(S){const FM={rev:[410050000,460626000,294285000,328220000,308046000,304447500,241834000,235359000,125619000,159150000,204320000],vat:[43933929,49352786,31530536,35166429,33004929,32619375,25910786,0,0,0,0],exp:[237772697,184026797,254541808,218212926,215916845,226374873,228503004,211794225,202881318,225394063,217297574],fot:[167743184,121350320,182441112,147513688,133369488,133091560,154421456,131947200,128486400,143546480,138781267]};
+const FE=[['ФОТ (зарплата с налогами и бонусами)',1582692155],['Аренда помещения',496584000],['Сторонние услуги, включая рекламу',184800228],['Амортизация оборудования',68116103],['Материалы',37985626],['Коммунальные (свет, газ, вода, ТБО)',27644133],['Эквайринг и услуги банка',12449266],['Интернет и связь',6907159],['ККМ, страховка, медосмотр',3742258],['Пособия по уходу за ребёнком',1795200]];
 const MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const parse=v=>{const s=String(v).toLowerCase().replace(/[\s\u00a0]/g,'').replace(',','.');const k=/млрд/.test(s)?1e9:/млн/.test(s)?1e6:/тыс/.test(s)?1e3:1;const x=parseFloat(s.replace(/[^0-9.\-]/g,''));return isNaN(x)?0:x*k};
@@ -4893,134 +4892,148 @@ const M=x=>isFinite(x)?(x/1e6).toLocaleString('ru-RU',{minimumFractionDigits:1,m
 const B=x=>!isFinite(x)?'—':Math.abs(x)>=1e9?(x/1e9).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млрд':M(x)+' млн';
 const P=x=>isFinite(x)?(x*100).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%':'—';
 const N1=x=>isFinite(x)?(Math.round(x*10)/10).toLocaleString('ru-RU'):'—';
+const KIND={pkg:'пакет (продлевается)',new:'первая покупка',rep:'повторный курс'};
 
-// ФОТ при заданном штате и окладах полугодия h (0/1)
 function fot(h,nSpec,nTom,nAdm){const k=1+S.soc/100;const mg=S.mg.reduce((a,x)=>a+x[1+h]*(x[3]?k:1),0);
  const sp_=nSpec*S.spec[h]*k,tm=nTom*S.tom[h]*k,ad=nAdm*S.adm[h]*k;return{mg,sp:sp_,tm,ad,all:mg+sp_+tm+ad}}
-// сценарий: target — выручка в месяц; либо cons — фиксированное число консультаций; mult — множитель цен
-function scen(o){const conv=S.conv/100,c0=S.c0/100,mult=o.mult||1;
- const svc=S.svc.map(x=>({...x,p:x.p*mult})),shT=svc.reduce((a,x)=>a+ +x.sh,0)||1,inv=svc.reduce((a,x)=>a+(x.sh/shT)/x.p,0);
- let Rs,K;if(o.cons!=null){K=o.cons*conv;Rs=K/inv}else{Rs=o.target/(1+S.pCons/conv*inv);K=Rs*inv}
- const cons=K/conv,leads=cons/c0,T=Rs+cons*S.pCons;
- const cl=svc.map(x=>{const k=Rs*(x.sh/shT)/x.p;return{n:x.n,k,rev:k*x.p,ses:k*x.s,tdays:k*x.t*S.tomDays}});
- const ses=cl.reduce((a,x)=>a+x.ses,0),tdays=cl.reduce((a,x)=>a+x.tdays,0);
+// новые клиенты на 1 сум выручки услуг: пакет — делим на срок пакета, повторный курс Томатиса консультации не требует
+function mix(mult,months){const svc=S.svc.map(x=>({...x,p:x.p*(mult||1)})).filter(x=>x.p>0&&x.sh>0),shT=svc.reduce((a,x)=>a+ +x.sh,0)||1,m=Math.max(0.1,months||S.pkgMonths);
+ const invNew=svc.reduce((a,x)=>a+(x.sh/shT)/x.p*(x.kind==='pkg'?1/m:x.kind==='rep'?0:1),0);return{svc,shT,invNew,m}}
+function scen(o){const conv=S.conv/100,c0=S.c0/100,X=mix(o.mult,o.months);
+ let Rs;if(o.cons!=null){Rs=o.cons*conv/X.invNew}else{Rs=o.target/(1+S.pCons/conv*X.invNew)}
+ const K=Rs*X.invNew,cons=K/conv,leads=cons/c0,T=Rs+cons*S.pCons;
+ const cl=X.svc.map(x=>{const k=Rs*(x.sh/X.shT)/x.p;return{n:x.n,kind:x.kind,k,rev:k*x.p,ses:k*x.s,td:k*x.td}});
+ const ses=cl.reduce((a,x)=>a+x.ses,0),td=cl.reduce((a,x)=>a+x.td,0);
  const capS=S.perDay*S.days*S.load/100,capT=S.tomKids*S.days;
- const needS=ses/capS,needT=tdays/capT,needA=Math.max(S.nAdm,Math.ceil(leads/S.leadsAdm-1e-9)+1);
+ const needS=ses/capS,needT=td/capT,needA=Math.max(S.nAdm,Math.ceil(leads/S.leadsAdm-1e-9)+1);
  const fixO=S.rent+S.util+S.net+S.kkm+S.serv+S.metod+S.dep,ad=leads*S.cpl*S.usd,acq=T*S.acq/100,opex=fixO+ad+acq;
  const h=o.h||0,nS=Math.max(S.nSpec,Math.ceil(needS-1e-9)),nT=Math.max(S.nTom,Math.ceil(needT-1e-9));
- const F=fot(h,nS,nT,needA),F8=fot(h,S.nSpec,S.nTom,S.nAdm);
- const prof=T-F.all-opex;
- return{T,Rs,K,cons,leads,cl,ses,tdays,capS,capT,needS,needT,needA,nS,nT,okS:needS<=S.nSpec+1e-9,okT:needT<=S.nTom+1e-9,fixO,ad,acq,opex,F,F8,prof,rent:prof/T,check:Rs/K}}
-// максимум выручки при 8 специалистах и 2 Томатис (без доп. найма)
-function capMax(mult){const a=scen({target:1e9,mult});const k=Math.min(S.nSpec/a.needS,S.nTom/a.needT);return scen({target:1e9*k,mult})}
-function fact(){const rev=FM.rev.reduce((a,b)=>a+b,0),vat=FM.vat.reduce((a,b)=>a+b,0),exp=FM.exp.reduce((a,b)=>a+b,0),fot_=FM.fot.reduce((a,b)=>a+b,0);return{rev,vat,exp,fot:fot_,pbt:rev-vat-exp,m:10}}
-
+ const F=fot(h,nS,nT,needA),prof=T-F.all-opex;
+ return{T,Rs,K,cons,leads,cl,ses,td,capS,capT,needS,needT,needA,nS,nT,okS:needS<=S.nSpec+1e-9,okT:needT<=S.nTom+1e-9,okC:cons<=S.maxCons+1e-6,fixO,ad,acq,opex,F,prof,rent:prof/T,check:Rs/K}}
+// что нужно, чтобы при 76 консультациях выйти на цель T
+function need(T){const C=scen({cons:S.maxCons}),RsNeed=T-C.cons*S.pCons,mult=RsNeed/C.Rs;
+ const svc=mix(1,1).svc,shT=svc.reduce((a,x)=>a+ +x.sh,0)||1,a=svc.filter(x=>x.kind==='pkg').reduce((s,x)=>s+(x.sh/shT)/x.p,0),b=svc.filter(x=>x.kind==='new').reduce((s,x)=>s+(x.sh/shT)/x.p,0);
+ const d=C.K/RsNeed-b,months=d>0&&a>0?a/d:Infinity;return{mult,months}}
+function fact(){const n=FM.rev.length,rev=FM.rev.reduce((a,b)=>a+b,0),vat=FM.vat.reduce((a,b)=>a+b,0),exp=FM.exp.reduce((a,b)=>a+b,0),fot_=FM.fot.reduce((a,b)=>a+b,0);return{n,rev,vat,exp,fot:fot_,ops:exp-fot_,pbt:rev-vat-exp}}
 function meter(lbl,need,have,unit){const r=have?need/have:0;return `<div class="meter"><span>${lbl}</span><div class="t"><i class="${r>1?'over':''}" style="width:${Math.min(100,r/1.2*100)}%"></i></div><span class="${r>1?'neg':''}">${N1(need)} из ${have} ${unit} · ${P(r)}</span></div>`}
 
-function render(){let lead;const F=fact(),A=scen({target:S.h1,h:0}),Bs=scen({target:S.h2,h:1}),C=scen({cons:S.cons70,h:0}),C2=scen({cons:S.cons70,h:1});
- const need580=(S.h1-C.cons*S.pCons)/C.Rs,need700=(S.h2-C.cons*S.pCons)/C.Rs,cap8=capMax(1);
- const k700=(S.h2-cap8.cons*S.pCons)/cap8.Rs; // во сколько раз поднять чек, чтобы 8 специалистов дали 700
+function render(){let lead;const F=fact(),m76=scen({cons:S.maxCons,h:0}),m76b=scen({cons:S.maxCons,h:1});
+ const T1=scen({target:S.h1,h:0}),T2=scen({target:S.h2,h:1});
+ const P1=T1.okC?T1:m76,P2=T2.okC?T2:m76b; // реальный план с потолком консультаций
+ const n1=need(S.h1),n2=need(S.h2);
  const r=(l,v,c)=>`<tr class="${c||''}"><td>${l}</td>${v.map(x=>`<td class="n">${x}</td>`).join('')}</tr>`;
- const cols=[A,Bs,C];const head=`<thead><tr><th>В месяц</th><th class="n">1-е полугодие: ${M(S.h1)}</th><th class="n">2-е полугодие: ${M(S.h2)}</th><th class="n">${S.cons70} консультаций</th></tr></thead>`;
+ const cols=[T1,T2,m76];const head=`<thead><tr><th>В месяц</th><th class="n">Цель 1-го полугодия: ${M(S.h1)}</th><th class="n">Цель 2-го полугодия: ${M(S.h2)}</th><th class="n">Максимум при ${S.maxCons} консультациях</th></tr></thead>`;
  const sh=(v,T,cap)=>`<span class="${v/T>cap/100+0.0005?'neg':'pos'}">${P(v/T)}</span>`;
- // сценарии для вопросов
- const q=[['580 млн, оклады 1-го полугодия',scen({target:S.h1,h:0})],['580 млн, оклады 2-го полугодия',scen({target:S.h1,h:1})],['700 млн, оклады 1-го полугодия',scen({target:S.h2,h:0})],['700 млн, оклады 2-го полугодия',scen({target:S.h2,h:1})],
-   [`${S.cons70} консультаций, цены как сейчас, оклады 2-го полугодия`,C2],[`${S.cons70} консультаций, чек +${P(need580-1)}, оклады 2-го полугодия (= ${M(S.h1)})`,scen({cons:S.cons70,h:1,mult:need580})],[`${S.cons70} консультаций, чек +${P(need700-1)}, оклады 2-го полугодия (= ${M(S.h2)})`,scen({cons:S.cons70,h:1,mult:need700})]];
- lead=`Штат 2027: <b>${S.nSpec}</b> специалистов на занятиях, <b>${S.nTom}</b> специалиста Томатис, <b>${S.nAdm}</b> администратора, до ${S.perDay} занятий в день при пятидневке. <b>${M(S.h1)} млн</b> в месяц ${A.okS&&A.okT?'<span class="pos">достижимы этим штатом</span>':'<span class="neg">требуют дополнительного найма</span>'} (загрузка специалистов ${P(A.needS/S.nSpec)}). <b>${M(S.h2)} млн</b> ${Bs.okS&&Bs.okT?'<span class="pos">достижимы</span>':`<span class="neg">не помещаются в ${S.nSpec} специалистов</span> — нужно ${N1(Bs.needS)} ставки или средний чек выше на ${P(k700-1)}`}. При ${S.cons70} консультациях в месяц выручка — <b>${M(C.T)} млн</b>: для 580 чек нужно поднять на ${P(need580-1)}, для 700 — на ${P(need700-1)}.`;
- let h=`<h2>1. Итоги 2026 года (январь–октябрь)</h2>
- <div class="cards"><div class="card"><b>${B(F.rev)}</b><span>выручка за 10 мес., ${B(F.rev/10)} в месяц</span></div><div class="card"><b>${B(F.fot/10)}</b><span>ФОТ в месяц — ${P(F.fot/F.rev)} выручки</span></div><div class="card"><b>${B((F.exp-F.fot)/10)}</b><span>прочие расходы в месяц — ${P((F.exp-F.fot)/F.rev)}</span></div><div class="card"><b>${B(F.pbt)}</b><span>прибыль до налога за 10 мес. (после НДС до 15 июля)</span></div></div>
- <div class="note r"><b>Тренд ухудшается.</b> Январь–июнь — прибыль 543 млн, июль–октябрь — убыток около 120 млн (сентябрь −77, октябрь −66 млн). Выручка: январь–февраль около 435 млн в месяц, сентябрь–октябрь — около 142 млн. НДС и налог на прибыль платились до 15 июля 2026.</div>
- <div class="scroll"><table><thead><tr><th>Статья расходов 2026</th><th class="n">За 10 мес.</th><th class="n">В месяц</th><th class="n">% выручки</th></tr></thead><tbody>${FE.map(([n,v])=>r(n,[M(v),M(v/10),P(v/F.rev)])).join('')}${r('Итого',[M(F.exp),M(F.exp/10),P(F.exp/F.rev)],'b')}</tbody></table></div>
- <div class="scroll" style="margin-top:10px"><table><thead><tr><th>2026</th>${MON.slice(0,10).map(m=>`<th class="n">${m.slice(0,3)}</th>`).join('')}</tr></thead><tbody>
- ${r('Выручка',FM.rev.map(M))}${r('ФОТ',FM.fot.map(M))}${r('Все расходы',FM.exp.map(M))}${r('Прибыль до налога',FM.rev.map((v,i)=>{const p=v-FM.vat[i]-FM.exp[i];return `<span class="${p<0?'neg':''}">${M(p)}</span>`}),'b')}</tbody></table></div>
- <p class="mut">Млн сум.</p>
+ const lim=`${S.capF} / ${S.capO} / ${S.capP}`;
+ const rule=(T,f,o,p,label,col)=>`<table class="r333"><thead><tr><th>${label||'Правило '+lim}</th><th class="n">Норма</th><th class="n">${col||'По плану'}</th><th class="n">Отклонение</th></tr></thead><tbody>
+  ${r(`ФОТ — не больше ${S.capF}% выручки`,[M(T*S.capF/100),M(f)+' · '+sh(f,T,S.capF),`<span class="${f>T*S.capF/100?'neg':'pos'}">${f>T*S.capF/100?'+':'−'}${M(Math.abs(f-T*S.capF/100))}</span>`])}
+  ${r(`Операционные расходы — не больше ${S.capO}%`,[M(T*S.capO/100),M(o)+' · '+sh(o,T,S.capO),`<span class="${o>T*S.capO/100?'neg':'pos'}">${o>T*S.capO/100?'+':'−'}${M(Math.abs(o-T*S.capO/100))}</span>`])}
+  ${r(`Учредителям — не меньше ${S.capP}%`,[M(T*S.capP/100),M(p)+' · '+`<span class="${p<T*S.capP/100?'neg':'pos'}">${P(p/T)}</span>`,`<span class="${p<T*S.capP/100?'neg':'pos'}">${p>=T*S.capP/100?'+':'−'}${M(Math.abs(p-T*S.capP/100))}</span>`],'b')}</tbody></table>`;
+ const q=[[`Цель ${M(S.h1)}, оклады 1-го полугодия`,scen({target:S.h1,h:0})],[`Цель ${M(S.h1)}, оклады 2-го полугодия`,scen({target:S.h1,h:1})],[`Цель ${M(S.h2)}, оклады 1-го полугодия`,scen({target:S.h2,h:0})],[`Цель ${M(S.h2)}, оклады 2-го полугодия`,scen({target:S.h2,h:1})],
+   [`${S.maxCons} консультаций, цены как сейчас, оклады 1-го полугодия`,m76],[`${S.maxCons} консультаций, цены как сейчас, оклады 2-го полугодия`,m76b],
+   [`${S.maxCons} консультаций, чек +${P(n1.mult-1)}, оклады 1-го полугодия (= ${M(S.h1)})`,scen({cons:S.maxCons,h:0,mult:n1.mult})],[`${S.maxCons} консультаций, чек +${P(n2.mult-1)}, оклады 2-го полугодия (= ${M(S.h2)})`,scen({cons:S.maxCons,h:1,mult:n2.mult})]];
+ lead=`Правило для учредителей: из каждого сума выручки <b>${S.capF}% — на ФОТ, ${S.capO}% — на операционные расходы, ${S.capP}% — учредителям</b>. Штат 2027: ${S.nSpec} специалистов на занятиях, ${S.nTom} специалиста Томатис, ${S.nAdm} администратора. Первичных консультаций — не больше <b>${S.maxCons}</b> в месяц, услуги: ${S.svc.map(x=>`${esc(x.n.split(' (')[0])} — ${x.sh}%`).join(', ')}; интенсив в план не входит — если будет, это плюс к выручке. При этих условиях центр зарабатывает до <b>${M(m76.T)} млн</b> в месяц. Чтобы выйти на ${M(S.h1)} млн, чек нужно поднять на <b>${P(n1.mult-1)}</b> или удерживать детей на пакете в среднем <b>${N1(n1.months)} мес.</b>; для ${M(S.h2)} млн — <b>${P(n2.mult-1)}</b> или <b>${N1(n2.months)} мес.</b>`;
+ let h=`<h2>1. Итоги 2026 года (январь–ноябрь)</h2>
+ <div class="cards"><div class="card"><b>${B(F.rev)}</b><span>выручка за ${F.n} мес., ${B(F.rev/F.n)} в месяц</span></div><div class="card"><b>${B(F.fot/F.n)}</b><span>ФОТ в месяц — ${P(F.fot/F.rev)} выручки</span></div><div class="card"><b>${B(F.ops/F.n)}</b><span>операционные расходы в месяц — ${P(F.ops/F.rev)}</span></div><div class="card ${F.pbt<0?'r':''}"><b>${B(F.pbt)}</b><span>прибыль до налога за ${F.n} мес. — ${P(F.pbt/F.rev)} (после НДС до июля)</span></div></div>
+ <div class="note r"><b>Тренд ухудшается.</b> Январь–июнь — прибыль 543 млн, июль–ноябрь — убыток около 145 млн (сентябрь −77, октябрь −66, ноябрь −13 млн). Выручка: январь–февраль около 435 млн в месяц, сентябрь–ноябрь — около 163 млн. НДС и налог на прибыль платились до 15 июля 2026.</div>
+ <h3>2026 против правила ${lim}</h3>${rule(F.rev-F.vat,F.fot,F.ops,F.pbt,`2026, январь–ноябрь (от выручки без НДС)`,'Факт')}
+ <p class="mut">Млн сум за ${F.n} месяцев. ${(()=>{const ok=FM.rev.map((v,i)=>FM.fot[i]/(v-FM.vat[i])<=S.capF/100?MON[i].toLowerCase():null).filter(Boolean);return `ФОТ съедал больше половины выручки; в норму ${S.capF}% он укладывался ${ok.length?'только в '+ok.join(', '):'ни в одном месяце'}.`})()}</p>
+ <div class="scroll"><table><thead><tr><th>Статья расходов 2026</th><th class="n">За ${F.n} мес.</th><th class="n">В месяц</th><th class="n">% выручки</th></tr></thead><tbody>${FE.map(([n,v])=>r(n,[M(v),M(v/F.n),P(v/F.rev)])).join('')}${r('Итого',[M(F.exp),M(F.exp/F.n),P(F.exp/F.rev)],'b')}</tbody></table></div>
+ <div class="scroll" style="margin-top:10px"><table><thead><tr><th>2026</th>${MON.slice(0,F.n).map(m=>`<th class="n">${m.slice(0,3)}</th>`).join('')}</tr></thead><tbody>
+ ${r('Выручка',FM.rev.map(M))}${r('ФОТ',FM.fot.map(M))}${r('Все расходы',FM.exp.map(M))}${r('Прибыль до налога',FM.rev.map((v,i)=>{const p=v-FM.vat[i]-FM.exp[i];return `<span class="${p<0?'neg':''}">${M(p)}</span>`}),'b')}${r('ФОТ, % выручки',FM.rev.map((v,i)=>sh(FM.fot[i],v-FM.vat[i],S.capF)))}</tbody></table></div>
+ <p class="mut">Млн сум. НДС — по сводке бухгалтера, январь–июль.</p>
 
- <h2>2. Сценарии 2027: выручка, услуги, загрузка</h2>
+ <h2>2. План 2027: цель и потолок ${S.maxCons} консультаций</h2>
  <div class="scroll"><table>${head}<tbody>
  ${r('<b>Выручка в месяц</b>',cols.map(c=>`<b>${M(c.T)}</b>`),'b')}
- <tr class="h"><td colspan="4">Распределение по услугам (доли ${S.svc.map(x=>x.sh+'%').join(' / ')})</td></tr>
+ ${r('<b>Хватает ли консультаций</b> (максимум '+S.maxCons+')',cols.map(c=>`<b class="${c.okC?'pos':'neg'}">${sp(c.cons)} ${c.okC?'— да':'— нет'}</b>`))}
+ <tr class="h"><td colspan="4">Выручка по услугам (доли ${S.svc.map(x=>x.sh+'%').join(' / ')})</td></tr>
  ${r(`Первичные консультации (${sp(S.pCons)} сум)`,cols.map(c=>M(c.cons*S.pCons)))}
- ${S.svc.map((x,i)=>r(esc(x.n),cols.map(c=>M(c.cl[i].rev)))).join('')}
+ ${S.svc.map((x,i)=>r(esc(x.n),cols.map(c=>c.cl[i]?M(c.cl[i].rev):'—'))).join('')}
  <tr class="h"><td colspan="4">Дети и занятия</td></tr>
- ${S.svc.map((x,i)=>r(esc(x.n)+' — детей',cols.map(c=>N1(c.cl[i].k)))).join('')}
+ ${S.svc.map((x,i)=>r(`${esc(x.n)} — детей <span class="mut">(${KIND[x.kind]})</span>`,cols.map(c=>c.cl[i]?N1(c.cl[i].k):'—'))).join('')}
  ${r('Занятий специалистов в месяц',cols.map(c=>sp(c.ses)))}
- ${r('Детей на Томатисе в день (в среднем)',cols.map(c=>N1(c.tdays/S.days)))}
- ${r(`<b>Специалистов нужно</b> (мощность ${sp(cols[0].capS)} занятий на человека)`,cols.map(c=>`<b class="${c.okS?'pos':'neg'}">${N1(c.needS)} из ${S.nSpec}</b>`))}
+ ${r('Детей на Томатисе в день (в среднем)',cols.map(c=>N1(c.td/S.days)))}
+ ${r(`<b>Специалистов нужно</b> (${sp(cols[0].capS)} занятий на человека)`,cols.map(c=>`<b class="${c.okS?'pos':'neg'}">${N1(c.needS)} из ${S.nSpec}</b>`))}
  ${r(`<b>Специалистов Томатис нужно</b> (${S.tomKids} детей в день на человека)`,cols.map(c=>`<b class="${c.okT?'pos':'neg'}">${N1(c.needT)} из ${S.nTom}</b>`))}
  ${r('Администраторов',cols.map(c=>c.needA))}
  <tr class="h"><td colspan="4">Воронка (лид → консультация ${S.c0}%, консультация → продажа ${S.conv}%)</td></tr>
- ${r('Лидов',cols.map(c=>sp(c.leads)))}${r('Первичных консультаций',cols.map(c=>sp(c.cons)))}${r('Продаж (новых клиентов)',cols.map(c=>N1(c.K)))}${r('Средний чек продажи',cols.map(c=>M(c.check)+' млн'))}
+ ${r('Лидов',cols.map(c=>sp(c.leads)))}${r('Первичных консультаций',cols.map(c=>sp(c.cons)))}${r('Новых клиентов',cols.map(c=>N1(c.K)))}
  </tbody></table></div>
- <div style="break-inside:avoid">${[['1-е полугодие',A],['2-е полугодие',Bs],[S.cons70+' консультаций',C]].map(([n,c])=>meter(n+' — специалисты',c.needS,S.nSpec,'чел.')+meter(n+' — Томатис',c.needT,S.nTom,'чел.')).join('')}</div>
- <p class="mut">Пунктир — 100% загрузки. Мощность специалиста: ${S.perDay} занятий в день × ${S.days} рабочих дня в месяц (пятидневка) × ${S.load}%.</p>
+ <p class="mut">Пакет на 54 занятия рассчитан на месяц; срок пакета в расчёте — ${N1(S.pkgMonths)} мес. Второй курс Томатиса покупают дети, уже прошедшие первый, — консультации для него не нужно.</p>
+ <div style="break-inside:avoid">${[[`Цель ${M(S.h1)}`,T1],[`Цель ${M(S.h2)}`,T2],[`${S.maxCons} консультаций`,m76]].map(([n,c])=>meter(n+' — специалисты',c.needS,S.nSpec,'чел.')+meter(n+' — Томатис',c.needT,S.nTom,'чел.')).join('')}</div>
 
  <h2>3. ФОТ по полугодиям</h2>
  <div class="scroll"><table><thead><tr><th>Позиция</th><th class="n">Чел.</th><th class="n">Оклад, 1-е</th><th class="n">Оклад, 2-е</th><th class="n">ФОТ, 1-е</th><th class="n">ФОТ, 2-е</th><th class="n">Рост</th></tr></thead><tbody>
  ${S.mg.map(x=>{const k=x[3]?1+S.soc/100:1;return r(esc(x[0]),[1,M(x[1]),M(x[2]),M(x[1]*k),M(x[2]*k),'+'+M((x[2]-x[1])*k)])}).join('')}
  ${[['Специалисты на занятиях',S.nSpec,S.spec],['Специалисты Томатис',S.nTom,S.tom],['Администраторы',S.nAdm,S.adm]].map(([n,c,s])=>{const k=1+S.soc/100;return r(n,[c,M(s[0]),M(s[1]),M(c*s[0]*k),M(c*s[1]*k),'+'+M(c*(s[1]-s[0])*k)])}).join('')}
- ${(()=>{const f0=fot(0,S.nSpec,S.nTom,S.nAdm).all,f1=fot(1,S.nSpec,S.nTom,S.nAdm).all;return r('<b>Итого ФОТ в месяц</b>',['','','',`<b>${M(f0)}</b>`,`<b>${M(f1)}</b>`,`<b>+${M(f1-f0)} (+${P(f1/f0-1)})</b>`],'b')+r(`Доля в выручке (${M(S.h1)} / ${M(S.h2)})`,['','','',sh(f0,S.h1,S.capF),sh(f1,S.h2,S.capF),''])+r(`Лимит ${S.capF}%`,['','','',M(S.h1*S.capF/100),M(S.h2*S.capF/100),''])})()}
+ ${(()=>{const f0=fot(0,S.nSpec,S.nTom,S.nAdm).all,f1=fot(1,S.nSpec,S.nTom,S.nAdm).all;return r('<b>Итого ФОТ в месяц</b>',['','','',`<b>${M(f0)}</b>`,`<b>${M(f1)}</b>`,`<b>+${M(f1-f0)} (+${P(f1/f0-1)})</b>`],'b')+r(`Норма ${S.capF}% от плановой выручки (${M(P1.T)} / ${M(P2.T)})`,['','','',M(P1.T*S.capF/100),M(P2.T*S.capF/100),''])+r('Доля ФОТ в плановой выручке',['','','',sh(f0,P1.T,S.capF),sh(f1,P2.T,S.capF),''])})()}
  </tbody></table></div>
- <p class="mut">Млн сум. Штат: ${S.nSpec} специалистов, ${S.nTom} Томатис, ${S.nAdm} администратора + руководство и сервис. Соцналог ${S.soc}%, у аутсорса без соцналога.${!Bs.okS?` Для 700 млн нужно ещё ${Bs.nS-S.nSpec} специалиста: ФОТ 2-го полугодия с ними — ${M(Bs.F.all)} млн.`:''}</p>
+ <p class="mut">Млн сум. Соцналог ${S.soc}%, у аутсорса без соцналога.</p>
 
- <h2>4. Расходы и прибыль (без налогов)</h2>
+ <h2>4. Расходы, прибыль и правило ${lim} (без налогов)</h2>
+ <div class="note">Как читать: выручку центра делим на три равные части. <b>${S.capF}%</b> — потолок для зарплат со всеми налогами, <b>${S.capO}%</b> — потолок для аренды, рекламы, коммунальных и прочих расходов, <b>${S.capP}%</b> и больше — учредителям. Зелёное — норма выполняется, красное — нет.</div>
  <div class="scroll"><table>${head}<tbody>
  ${r('<b>Выручка</b>',cols.map(c=>`<b>${M(c.T)}</b>`),'b')}
- ${r('ФОТ (оклады своего полугодия; при дефиците — с доп. наймом)',cols.map(c=>M(c.F.all)+' · '+sh(c.F.all,c.T,S.capF)))}
+ ${r('ФОТ (оклады своего полугодия; при нехватке — с доп. наймом)',cols.map(c=>M(c.F.all)+' · '+sh(c.F.all,c.T,S.capF)))}
+ ${r(`&nbsp;&nbsp;норма ${S.capF}%`,cols.map(c=>M(c.T*S.capF/100)))}
  ${r('Операционные расходы',cols.map(c=>M(c.opex)+' · '+sh(c.opex,c.T,S.capO)))}
+ ${r(`&nbsp;&nbsp;норма ${S.capO}%`,cols.map(c=>M(c.T*S.capO/100)))}
  ${r('&nbsp;&nbsp;постоянные (аренда, коммунальные, связь, услуги, материалы, амортизация)',cols.map(c=>M(c.fixO)))}
  ${r('&nbsp;&nbsp;реклама (лиды × $'+S.cpl+')',cols.map(c=>M(c.ad)))}${r('&nbsp;&nbsp;эквайринг',cols.map(c=>M(c.acq)))}
- ${r('<b>Прибыль учредителям</b>',cols.map(c=>`<b class="${c.prof<0?'neg':''}">${M(c.prof)}</b>`),'b')}
- ${r(`Рентабельность (цель ${S.capP}%)`,cols.map(c=>`<span class="${c.rent>=S.capP/100?'pos':'neg'}">${P(c.rent)}</span>`))}
+ ${r('<b>Учредителям</b>',cols.map(c=>`<b class="${c.prof<0?'neg':''}">${M(c.prof)}</b> · <span class="${c.rent>=S.capP/100?'pos':'neg'}">${P(c.rent)}</span>`),'b')}
+ ${r(`&nbsp;&nbsp;норма ${S.capP}%`,cols.map(c=>M(c.T*S.capP/100)))}
  ${r('Точка безубыточности',cols.map(c=>M((c.F.all+c.fixO)/(1-(c.ad+c.acq)/c.T))))}
  </tbody></table></div>
- <p class="mut">Колонка «${S.cons70} консультаций» — при окладах 1-го полугодия и сегодняшних ценах.</p>
+ <p class="mut">Колонка «${S.maxCons} консультаций» — при окладах 1-го полугодия и сегодняшних ценах. Колонки целей ${!T1.okC||!T2.okC?'показывают, сколько нужно, но при '+S.maxCons+' консультациях цели недостижимы без роста чека или продлений':''}.</p>
 
  <h2>5. Ответы на вопросы</h2>
- <div class="qa"><h3>1. Достаточно ли специалистов, чтобы выйти на 580 и 700 млн?</h3>
- <p><b>580 млн — ${A.okS&&A.okT?'да':'нет'}.</b> Нужно ${sp(A.ses)} занятий в месяц — это ${N1(A.needS)} специалиста из ${S.nSpec} (загрузка ${P(A.needS/S.nSpec)}), Томатис — ${N1(A.needT)} из ${S.nTom}.<br>
- <b>700 млн — ${Bs.okS&&Bs.okT?'да':'нет'}.</b> Нужно ${sp(Bs.ses)} занятий — ${N1(Bs.needS)} специалиста${Bs.okS?'':`: не хватает ${N1(Bs.needS-S.nSpec)} ставки`}, Томатис — ${N1(Bs.needT)} из ${S.nTom}.<br>
- Максимум, который даёт штат ${S.nSpec}+${S.nTom} при сегодняшних ценах и долях, — <b>${M(cap8.T)} млн</b> в месяц.<br>
- Но упирается всё не в специалистов, а в воронку: для 580 нужно ${sp(A.cons)} консультаций и ${sp(A.leads)} лидов, для 700 — ${sp(Bs.cons)} и ${sp(Bs.leads)}. При ${S.cons70} консультациях выручка — ${M(C.T)} млн.</p></div>
+ <div class="qa"><h3>1. Хватит ли специалистов и консультаций на 580 и 700 млн?</h3>
+ <p><b>Специалисты:</b> для ${M(S.h1)} млн нужно ${N1(T1.needS)} из ${S.nSpec} (Томатис — ${N1(T1.needT)} из ${S.nTom}), для ${M(S.h2)} млн — ${N1(T2.needS)} из ${S.nSpec} (Томатис — ${N1(T2.needT)} из ${S.nTom}).<br>
+ <b>Консультации — главное ограничение.</b> Для ${M(S.h1)} млн нужно ${sp(T1.cons)} консультаций, для ${M(S.h2)} млн — ${sp(T2.cons)}, а максимум — ${S.maxCons}. При ${S.maxCons} консультациях и сегодняшних ценах выручка — <b>${M(m76.T)} млн</b> в месяц.</p></div>
  <div class="qa"><h3>2. Насколько поднять средний чек?</h3>
- <p>При ${S.cons70} консультациях и конверсии ${S.conv}% продаж — ${N1(C.K)} в месяц, средний чек сейчас ${M(C.check)} млн.<br>
- Для <b>580 млн</b> чек должен быть <b>${M(C.check*need580)} млн (+${P(need580-1)})</b>.<br>
- Для <b>700 млн</b> — <b>${M(C.check*need700)} млн (+${P(need700-1)})</b>.${!Bs.okS?`<br>Если консультаций хватает, но держать штат ${S.nSpec} специалистов, для 700 млн чек нужно поднять на ${P(k700-1)}.`:''}</p></div>
+ <p>При ${S.maxCons} консультациях и конверсии ${S.conv}% — ${N1(m76.K)} новых клиентов в месяц, выручка на клиента сейчас ${M(m76.Rs/m76.K)} млн.<br>
+ Для <b>${M(S.h1)} млн</b> чек нужно поднять на <b>${P(n1.mult-1)}</b> — пакет ≈ ${M(S.svc[0].p*n1.mult)} млн вместо ${M(S.svc[0].p)}.<br>
+ Для <b>${M(S.h2)} млн</b> — на <b>${P(n2.mult-1)}</b> — пакет ≈ ${M(S.svc[0].p*n2.mult)} млн.<br>
+ Без повышения цен то же даёт удержание: если ребёнок остаётся на пакете в среднем <b>${N1(n1.months)} мес.</b>, выходит ${M(S.h1)} млн; при <b>${N1(n2.months)} мес.</b> — ${M(S.h2)} млн.</p></div>
  <div class="qa"><h3>3. Что выгоднее: поднять чек или держать низкие оклады?</h3>
- <div class="scroll"><table><thead><tr><th>Вариант</th><th class="n">Выручка</th><th class="n">ФОТ</th><th class="n">ФОТ %</th><th class="n">Прибыль</th><th class="n">Рентаб.</th></tr></thead><tbody>
- ${q.map(([n,c])=>r(esc(n),[M(c.T),M(c.F.all),sh(c.F.all,c.T,S.capF),M(c.prof),`<span class="${c.rent>=S.capP/100?'pos':'neg'}">${P(c.rent)}</span>`])).join('')}</tbody></table></div>
- <p>${(()=>{const mn=q.reduce((a,x)=>x[1].rent<a[1].rent?x:a,q[0]);return mn[1].rent>=S.capP/100?`Во всех вариантах рентабельность выше ${S.capP}% (минимум — ${P(mn[1].rent)}: «${esc(mn[0])}»), потому что с 15 июля центр не платит НДС и налог на прибыль. Значит, выбор не между прибылью и убытком, а между скоростью роста и риском потерять клиентов.`:`Ниже ${S.capP}% рентабельность в варианте «${esc(mn[0])}» — ${P(mn[1].rent)}.`})()} Если по ожидаемым окладам ФОТ превышает ${S.capF}%, это значит, что выручки на них пока не хватает.</p><p>Повышение окладов до уровня 2-го полугодия стоит <b>${M(fot(1,S.nSpec,S.nTom,S.nAdm).all-fot(0,S.nSpec,S.nTom,S.nAdm).all)} млн</b> в месяц. Повышение чека на 10% при том же потоке клиентов даёт около <b>${M(C.T*0.1)} млн</b> — почти без дополнительных расходов: специалисты те же, реклама та же. Поэтому каждый процент чека финансово сильнее, чем процент экономии на окладах, но только пока клиенты не уходят из-за цены.</p></div>
+ <div class="scroll"><table><thead><tr><th>Вариант</th><th class="n">Выручка</th><th class="n">ФОТ</th><th class="n">ФОТ %</th><th class="n">Учредителям</th><th class="n">%</th></tr></thead><tbody>
+ ${q.map(([n,c])=>r(esc(n)+(c.okC?'':' <span class="neg">— не хватает консультаций</span>'),[M(c.T),M(c.F.all),sh(c.F.all,c.T,S.capF),M(c.prof),`<span class="${c.rent>=S.capP/100?'pos':'neg'}">${P(c.rent)}</span>`])).join('')}</tbody></table></div>
+ <p>Ожидаемые оклады стоят <b>${M(fot(1,S.nSpec,S.nTom,S.nAdm).all-fot(0,S.nSpec,S.nTom,S.nAdm).all)} млн</b> в месяц. Повышение чека на 10% при ${S.maxCons} консультациях даёт около <b>${M(m76.Rs*0.1)} млн</b> почти без новых расходов. При ${S.maxCons} консультациях и ожидаемых окладах ФОТ занимает ${P(m76b.F.all/m76b.T)} выручки — ${m76b.F.all/m76b.T>S.capF/100?'выше нормы, значит повышать оклады раньше роста выручки нельзя':'в пределах нормы'}.</p></div>
  <div class="qa"><h3>4. Какой вариант даёт цель и рентабельность?</h3>
- <p>${(()=>{const v1=scen({cons:S.cons70,h:0,mult:need580}),v2=scen({cons:S.cons70,h:1,mult:need700});return `Рекомендуемый путь: <b>1-е полугодие</b> — оклады 1-го полугодия, ${S.cons70}–${sp(A.cons)} консультаций и чек +${P(need580-1)} (≈ ${M(C.check*need580)} млн): выручка ${M(v1.T)} млн, ФОТ ${P(v1.F.all/v1.T)}, прибыль ${M(v1.prof)} млн (${P(v1.rent)}). <b>2-е полугодие</b> — оклады 2-го полугодия вводить только после выхода на 630–700 млн; при ${S.cons70} консультациях и чеке +${P(need700-1)} выручка ${M(v2.T)} млн, ФОТ ${P(v2.F.all/v2.T)}, прибыль ${M(v2.prof)} млн (${P(v2.rent)}).`})()}
- Реалистичнее совмещать: поднять чек на 10–15% (пакеты без скидок — в 2026 интенсив продавался в среднем за 22,4 млн при прайсе 25,5), довести консультации до ${sp(A.cons)}–${sp(Bs.cons)} в месяц и удерживать детей на повторных курсах — продлённый клиент приносит выручку без новой консультации и рекламы.</p></div>
+ <p>${(()=>{const v1=scen({cons:S.maxCons,h:0,mult:n1.mult}),v2=scen({cons:S.maxCons,h:1,mult:n2.mult});return `<b>1-е полугодие:</b> нынешние оклады, ${S.maxCons} консультаций, чек +${P(n1.mult-1)} (или удержание на пакете ${N1(n1.months)} мес.) → ${M(v1.T)} млн, ФОТ ${P(v1.F.all/v1.T)}, учредителям ${M(v1.prof)} млн (${P(v1.rent)}).<br><b>2-е полугодие:</b> ожидаемые оклады — только при выручке от ${M(fot(1,S.nSpec,S.nTom,S.nAdm).all/(S.capF/100))} млн; при ${S.maxCons} консультациях и чеке +${P(n2.mult-1)} → ${M(v2.T)} млн, ФОТ ${P(v2.F.all/v2.T)}, учредителям ${M(v2.prof)} млн (${P(v2.rent)}).`})()}<br>
+ Практичнее совмещать: поднять цены на 10–20%, продлевать пакеты (2–3 месяца вместо одного) и доводить интенсивы — они в план не заложены и дают выручку сверх него.</p></div>
 
- <h2>6. План 2027 по месяцам</h2>
- <div class="scroll"><table><thead><tr><th>Месяц</th><th class="n">Выручка</th><th class="n">ФОТ</th><th class="n">Опер. расходы</th><th class="n">Прибыль</th><th class="n">Лиды</th><th class="n">Консультации</th><th class="n">Продажи</th></tr></thead><tbody>
- ${MON.map((m,i)=>{const c=i<6?A:Bs;return r(m,[M(c.T),M(c.F.all),M(c.opex),M(c.prof),sp(c.leads),sp(c.cons),N1(c.K)])}).join('')}
- ${r('<b>Год</b>',[M(6*A.T+6*Bs.T),M(6*A.F.all+6*Bs.F.all),M(6*A.opex+6*Bs.opex),M(6*A.prof+6*Bs.prof),sp(6*A.leads+6*Bs.leads),sp(6*A.cons+6*Bs.cons),N1(6*A.K+6*Bs.K)],'b')}</tbody></table></div>
- <p class="mut">Млн сум, без налогов. 1-е полугодие — оклады 1-го полугодия, 2-е — оклады 2-го полугодия${!Bs.okS?' и дополнительный найм специалистов':''}.</p>
+ <h2>6. План 2027 по месяцам (с потолком ${S.maxCons} консультаций)</h2>
+ <div class="scroll"><table><thead><tr><th>Месяц</th><th class="n">Цель</th><th class="n">План</th><th class="n">ФОТ</th><th class="n">Опер. расходы</th><th class="n">Учредителям</th><th class="n">Лиды</th><th class="n">Консультации</th><th class="n">Новые клиенты</th></tr></thead><tbody>
+ ${MON.map((m,i)=>{const c=i<6?P1:P2,t=i<6?S.h1:S.h2;return r(m,[M(t),`<span class="${c.T<t-1?'neg':''}">${M(c.T)}</span>`,M(c.F.all),M(c.opex),M(c.prof),sp(c.leads),sp(c.cons),N1(c.K)])}).join('')}
+ ${r('<b>Год</b>',[M(6*S.h1+6*S.h2),M(6*P1.T+6*P2.T),M(6*P1.F.all+6*P2.F.all),M(6*P1.opex+6*P2.opex),M(6*P1.prof+6*P2.prof),sp(6*P1.leads+6*P2.leads),sp(6*P1.cons+6*P2.cons),N1(6*P1.K+6*P2.K)],'b')}</tbody></table></div>
+ <p class="mut">Млн сум, без налогов. «План» — сколько выходит при ${S.maxCons} консультациях и сегодняшних ценах; 1-е полугодие — оклады 1-го полугодия, 2-е — оклады 2-го.</p>
+ <h3>План 2027 против правила ${lim}</h3>${rule(6*P1.T+6*P2.T,6*P1.F.all+6*P2.F.all,6*P1.opex+6*P2.opex,6*P1.prof+6*P2.prof,'Год 2027 по плану')}
 
  <h2>7. Допущения</h2>
  <table><tbody>
- ${[['Услуги',S.svc.map(x=>`${esc(x.n)} — ${M(x.p)} млн, ${x.sh}% выручки без консультаций`).join('<br>')+`<br>Первичная консультация — ${sp(S.pCons)} сум, ведёт заместитель ген. директора`],
+ ${[['Услуги',S.svc.map(x=>`${esc(x.n)} — ${M(x.p)} млн, ${x.sh}% выручки (${KIND[x.kind]})`).join('<br>')+`<br>Интенсив — не учитывается, приход сверх плана.<br>Первичная консультация — ${sp(S.pCons)} сум, не больше ${S.maxCons} в месяц`],
    ['Воронка',`лид → консультация ${S.c0}%, консультация → продажа ${S.conv}%, лид $${S.cpl} × ${sp(S.usd)} сум`],
-   ['Мощность',`специалист — ${S.perDay} занятий в день × ${S.days} дня (пятидневка) × ${S.load}%; Томатис — ${S.tomKids} детей в день на специалиста, курс ${S.tomDays} дней`],
+   ['Мощность',`специалист — ${S.perDay} занятий в день × ${S.days} дня (пятидневка) × ${S.load}%; Томатис — ${S.tomKids} детей в день на специалиста`],
    ['Оклады',`специалист ${M(S.spec[0])} → ${M(S.spec[1])} млн, Томатис ${M(S.tom[0])} → ${M(S.tom[1])} млн, администратор ${M(S.adm[0])} → ${M(S.adm[1])} млн; руководство и сервис — по штатке; соцналог ${S.soc}%`],
-   ['Расходы',`постоянные ${M(A.fixO)} млн в месяц — факт январь–октябрь 2026; реклама — из воронки; эквайринг ${S.acq}%`],['Налоги','не включены']].map(([a,b])=>`<tr><td style="width:22%">${a}</td><td>${b}</td></tr>`).join('')}
+   ['Расходы',`постоянные ${M(m76.fixO)} млн в месяц — по факту июль–ноябрь 2026; реклама — из воронки; эквайринг ${S.acq}%`],['Налоги','не включены']].map(([a,b])=>`<tr><td style="width:22%">${a}</td><td>${b}</td></tr>`).join('')}
  </tbody></table>`;
  return {lead,h}}
 
 function form(){const dis=st.canWrite?'':'disabled';const f=(k,l)=>`<label>${l}<input type="text" data-f3k="${k}" ${dis} value="${esc(Math.abs(S[k])>=1000?sp(S[k]):S[k])}"></label>`;
  const fa=(k,i,l)=>`<label>${l}<input type="text" data-f3a="${k}.${i}" ${dis} value="${sp(S[k][i])}"></label>`;
- return `<h3>Цели и воронка</h3><div class="grid">${f('h1','Выручка в месяц, 1-е полугодие')}${f('h2','Выручка в месяц, 2-е полугодие')}${f('cons70','Сценарий: консультаций в месяц')}${f('c0','Лид → консультация, %')}${f('conv','Консультация → продажа, %')}${f('cpl','Цена лида, $')}${f('usd','Сум за $')}${f('pCons','Первичная консультация, сум')}</div>
+ return `<h3>Цели и воронка</h3><div class="grid">${f('h1','Цель в месяц, 1-е полугодие')}${f('h2','Цель в месяц, 2-е полугодие')}${f('maxCons','Максимум консультаций в месяц')}${f('c0','Лид → консультация, %')}${f('conv','Консультация → продажа, %')}${f('pkgMonths','Срок пакета, месяцев')}${f('cpl','Цена лида, $')}${f('usd','Сум за $')}${f('pCons','Первичная консультация, сум')}</div>
+ <h3>Правило долей</h3><div class="grid">${f('capF','ФОТ, %')}${f('capO','Операционные расходы, %')}${f('capP','Учредителям, %')}</div>
  <h3>Штат и мощность</h3><div class="grid">${f('nSpec','Специалистов на занятиях')}${f('nTom','Специалистов Томатис')}${f('nAdm','Администраторов')}${f('perDay','Занятий в день на специалиста')}${f('days','Рабочих дней в месяц')}${f('load','Загрузка, %')}${f('tomKids','Томатис: детей в день на специалиста')}${f('leadsAdm','Лидов на одного админа')}</div>
  <h3>Оклады по полугодиям</h3><div class="grid">${fa('spec',0,'Специалист, 1-е полуг.')}${fa('spec',1,'Специалист, 2-е полуг.')}${fa('tom',0,'Томатис, 1-е полуг.')}${fa('tom',1,'Томатис, 2-е полуг.')}${fa('adm',0,'Админ, 1-е полуг.')}${fa('adm',1,'Админ, 2-е полуг.')}${S.mg.map((x,i)=>`<label>${esc(x[0])}, 1-е<input type="text" data-f3m="${i}.1" ${dis} value="${sp(x[1])}"></label><label>${esc(x[0])}, 2-е<input type="text" data-f3m="${i}.2" ${dis} value="${sp(x[2])}"></label>`).join('')}</div>
- <h3>Услуги</h3><div class="grid">${S.svc.map((x,i)=>`<label>Название<input type="text" data-f3s="${i}.n" value="${esc(x.n)}" ${dis}></label><label>Цена, сум<input type="text" data-f3s="${i}.p" value="${sp(x.p)}" ${dis}></label><label>Занятий специалиста на ребёнка<input type="text" data-f3s="${i}.s" value="${x.s}" ${dis}></label><label>Доля выручки, %<input type="text" data-f3s="${i}.sh" value="${x.sh}" ${dis}></label>`).join('')}</div>
- <h3>Постоянные расходы в месяц</h3><div class="grid">${f('rent','Аренда')}${f('util','Коммунальные')}${f('net','Интернет и связь')}${f('kkm','ККМ, страховка')}${f('serv','Сторонние услуги')}${f('metod','Материалы')}${f('dep','Амортизация')}${f('acq','Эквайринг, %')}${f('soc','Соцналог, %')}${f('capF','Лимит ФОТ, %')}${f('capP','Цель рентабельности, %')}</div>`}
+ <h3>Услуги</h3><div class="grid">${S.svc.map((x,i)=>`<label>Название<input type="text" data-f3s="${i}.n" value="${esc(x.n)}" ${dis}></label><label>Цена, сум<input type="text" data-f3s="${i}.p" value="${sp(x.p)}" ${dis}></label><label>Занятий специалиста на ребёнка<input type="text" data-f3s="${i}.s" value="${x.s}" ${dis}></label><label>Дней Томатиса на ребёнка<input type="text" data-f3s="${i}.td" value="${x.td}" ${dis}></label><label>Доля выручки, %<input type="text" data-f3s="${i}.sh" value="${x.sh}" ${dis}></label>`).join('')}</div>
+ <h3>Постоянные расходы в месяц</h3><div class="grid">${f('rent','Аренда')}${f('util','Коммунальные')}${f('net','Интернет и связь')}${f('kkm','ККМ, страховка')}${f('serv','Сторонние услуги')}${f('metod','Материалы')}${f('dep','Амортизация')}${f('acq','Эквайринг, %')}${f('soc','Соцналог, %')}</div>`}
 return {r:render(),form:form()}}
 const fdSvcL=()=>[];
-const FD_CSS=':root{--fdbrand:#2b2a6b}.fd3 .mut{color:#6a6a80;font-size:13px}.fd3 .lead{font-size:16px;max-width:860px}.fd3 table{border-collapse:collapse;width:100%;font-size:14px}.fd3 th{background:#2b2a6b;color:#fff;text-align:left;padding:7px 8px;font-weight:600;font-size:13px}.fd3 td{border-bottom:1px solid #e2e1ee;padding:6px 8px;vertical-align:top}.fd3 td.n,.fd3 th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.fd3 tr.b td{font-weight:700;background:#f5f4fc}.fd3 tr.h td{font-weight:700;color:#2b2a6b;border-bottom:2px solid #2b2a6b;padding-top:12px}.fd3 .neg{color:#c8102e}.fd3 .pos{color:#0f7a45}.fd3 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}.fd3 .card{border:1px solid #e2e1ee;border-radius:10px;padding:12px 14px}.fd3 .card b{display:block;font-size:23px;line-height:1.15;color:#2b2a6b;white-space:nowrap}.fd3 .card.r b{color:#c8102e}.fd3 .card.g b{color:#0f7a45}.fd3 .card span{font-size:12.5px;color:#6a6a80}.fd3 .note{background:#f5f4fc;border-left:4px solid #6b5bd6;padding:10px 14px;margin:10px 0;break-inside:avoid}.fd3 .note.r{border-color:#c8102e;background:#fff1f1}.fd3 .note.g{border-color:#0f7a45;background:#eef8f2}.fd3 .qa{border:1px solid #e2e1ee;border-radius:12px;padding:12px 16px;margin:10px 0;break-inside:avoid}.fd3 .qa h3{margin:0 0 6px;color:#2b2a6b}.fd3 .meter{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.fd3 .meter .t{height:18px;background:#eee;border-radius:5px;overflow:hidden;position:relative}.fd3 .meter .t i{display:block;height:100%;background:#6b5bd6}.fd3 .meter .t i.over{background:#c8102e}.fd3 .meter .t::after{content:"";position:absolute;top:0;bottom:0;left:calc(100%/1.2);border-left:2px dashed #16162b;opacity:.45}.fd3 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px}.fd3 .grid label{display:flex;flex-direction:column;font-size:12.5px;color:#6a6a80;gap:3px}.fd3 input[type=text]{font:inherit;font-size:15px;border:1px solid #d8d2a0;background:#fff6cc;border-radius:6px;padding:6px 8px;min-height:38px;width:100%}.fd3 input:focus{outline:2px solid #6b5bd6;outline-offset:1px}.fd3 h2{font-size:19px;color:#2b2a6b;margin:24px 0 8px;padding-top:10px;border-top:3px solid #6b5bd6}.fd3 h3{font-size:15px;margin:14px 0 6px}.fd3 .lead{font-size:15.5px;line-height:1.55}.fd3 .grid label{display:flex;flex-direction:column;font-size:12.5px;color:#6a6a80;gap:3px}.fd3 .grid input{font:inherit;font-size:15px;border:1px solid #d8d2a0;background:#fff6cc;border-radius:6px;padding:6px 8px;min-height:38px;width:100%}.fd3 .tw{overflow-x:auto}.fd-dl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:18px 0 30px;padding:16px;border:2px dashed #6b5bd6;border-radius:12px}';
+const FD_CSS='.fd3 .mut{color:#6a6a80;font-size:13px}.fd3 .lead{font-size:16px;max-width:860px}.fd3 table{border-collapse:collapse;width:100%;font-size:14px}.fd3 th{background:#2b2a6b;color:#fff;text-align:left;padding:7px 8px;font-weight:600;font-size:13px}.fd3 td{border-bottom:1px solid #e2e1ee;padding:6px 8px;vertical-align:top}.fd3 td.n,.fd3 th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.fd3 tr.b td{font-weight:700;background:#f5f4fc}.fd3 tr.h td{font-weight:700;color:#2b2a6b;border-bottom:2px solid #2b2a6b;padding-top:12px}.fd3 .neg{color:#c8102e}.fd3 .pos{color:#0f7a45}.fd3 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}.fd3 .card{border:1px solid #e2e1ee;border-radius:10px;padding:12px 14px}.fd3 .card b{display:block;font-size:23px;line-height:1.15;color:#2b2a6b;white-space:nowrap}.fd3 .card.r b{color:#c8102e}.fd3 .card.g b{color:#0f7a45}.fd3 .card span{font-size:12.5px;color:#6a6a80}.fd3 .note{background:#f5f4fc;border-left:4px solid #6b5bd6;padding:10px 14px;margin:10px 0;break-inside:avoid}.fd3 .note.r{border-color:#c8102e;background:#fff1f1}.fd3 .note.g{border-color:#0f7a45;background:#eef8f2}.fd3 .qa{border:1px solid #e2e1ee;border-radius:12px;padding:12px 16px;margin:10px 0;break-inside:avoid}.fd3 .qa h3{margin:0 0 6px;color:#2b2a6b}.fd3 .meter{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.fd3 .meter .t{height:18px;background:#eee;border-radius:5px;overflow:hidden;position:relative}.fd3 .meter .t i{display:block;height:100%;background:#6b5bd6}.fd3 .meter .t i.over{background:#c8102e}.fd3 .meter .t::after{content:"";position:absolute;top:0;bottom:0;left:calc(100%/1.2);border-left:2px dashed #16162b;opacity:.45}.fd3 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px}.fd3 .grid label{display:flex;flex-direction:column;font-size:12.5px;color:#6a6a80;gap:3px}.fd3 input[type=text]{font:inherit;font-size:15px;border:1px solid #d8d2a0;background:#fff6cc;border-radius:6px;padding:6px 8px;min-height:38px;width:100%}.fd3 input:focus{outline:2px solid #6b5bd6;outline-offset:1px}.fd3 h2{font-size:19px;color:#2b2a6b;margin:24px 0 8px;padding-top:10px;border-top:3px solid #6b5bd6}.fd3 h3{font-size:15px;margin:14px 0 6px}.fd3 .lead{font-size:15.5px;line-height:1.55}.fd3 .grid label{display:flex;flex-direction:column;font-size:12.5px;color:#6a6a80;gap:3px}.fd3 .grid input{font:inherit;font-size:15px;border:1px solid #d8d2a0;background:#fff6cc;border-radius:6px;padding:6px 8px;min-height:38px;width:100%}.fd3 .tw{overflow-x:auto}.fd3 table.r333{margin:6px 0 8px}.fd-dl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:18px 0 30px;padding:16px;border:2px dashed #6b5bd6;border-radius:12px}';
 (()=>{const s=document.createElement('style');s.textContent=FD_CSS;document.head.appendChild(s)})();
-function fdReport(){const R=fd3Run(fd3State()).r;return `<div class="fd3"><p class="lead">${R.lead}</p>${R.h.replace(/<div class="scroll">/g,'<div class="tw">')}</div>`}
+function fdReport(){const R=fd3Run(fd3State()).r;return `<div class="fd3"><p class="lead">${R.lead}</p>${R.h.replace(/<div class="scroll"/g,'<div class="tw"')}</div>`}
 function vFounders(){if(!st.loaded.has('plan'))return `<div class="panel empty">Загружаю данные…</div>`;
   const X=fd3Run(fd3State());
   return `<div class="page-h"><div><h1>Итоги 2026 и план 2027</h1><div class="sub">ООО "NEURO KIDS" · ${esc(TABSUB.founders)}</div></div><div class="sp"></div><button class="btn" data-act="fdPdf">Скачать PDF</button></div>
@@ -5031,8 +5044,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t&&t.dataset;if(!d||!(
   const pv=v=>{const s=String(v).toLowerCase().replace(/[\s\u00a0]/g,'').replace(',','.');const k=/млрд/.test(s)?1e9:/млн/.test(s)?1e6:/тыс/.test(s)?1e3:1;const x=parseFloat(s.replace(/[^0-9.\-]/g,''));return isNaN(x)?0:x*k};
   splEdit(Sp=>{const S=fd3State();
     if(d.f3k)S[d.f3k]=pv(t.value);else if(d.f3a){const [k,i]=d.f3a.split('.');S[k][+i]=pv(t.value)}else if(d.f3m){const [i,j]=d.f3m.split('.');S.mg[+i][+j]=pv(t.value)}else if(d.f3s){const [i,k]=d.f3s.split('.');S.svc[+i][k]=k==='n'?t.value:pv(t.value)}
-    Sp.fd3=S})});
-XACT.fd3Reset=()=>splEdit(Sp=>{delete Sp.fd3});
+    Sp.fd4=S})});
+XACT.fd3Reset=()=>splEdit(Sp=>{delete Sp.fd4});
 XACT.fdPrint=()=>{const w=window.open('','_blank');if(!w){toast('Разрешите всплывающие окна, чтобы распечатать');return}
   w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>NEURO KIDS — итоги 2026 и план 2027</title><style>@page{size:A4;margin:13mm 11mm}body{font:12px/1.5 Arial,sans-serif;color:#16162b;margin:0}h1{font-size:24px;color:#2b2a6b;margin:0 0 4px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fd3 table,.fd3 .note,.fd3 .qa,.fd3 .cards{break-inside:avoid}.fd3 h2{break-after:avoid}${FD_CSS}</style></head><body><div style="color:#6a6a80;font-size:11px">ООО «NEURO KIDS» · финансовая модель · ${new Date().toLocaleDateString('ru-RU')} · без налогов</div><h1>Итоги 2026 года и план на 2027</h1>${fdReport()}</body></html>`);
   w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)};
@@ -5624,9 +5637,10 @@ function orgFot(all){
 (function(){
 'use strict';
 /* ---------- версия системы: меняется при каждом обновлении ---------- */
-const NK_VERSION='2.5';
+const NK_VERSION='2.6';
 const NK_CHANGES=[
-  ['2.5','26.12.2026',['«Итоги 2026 и план 2027» пересчитаны по новым вводным: 8 специалистов, 2 специалиста Томатис, 3 администратора, 10 занятий в день при пятидневке','ФОТ отдельно по полугодиям, загрузка специалистов и Томатис, воронка 15% / 45%, сценарий 70 консультаций, ответы на 4 вопроса','Налоги в план не включаются; все вводные редактируются и сохраняются для всех']],
+  ['2.6','27.12.2026',['«Итоги 2026 и план 2027»: добавлен ноябрь 2026; правило 33 / 33 / 33 — для факта 2026, сценариев и плана 2027','Не больше 76 первичных консультаций в месяц; план 2027 пересчитан с этим потолком','Доли услуг: пакет 54 занятия 55%, Томатис 1 курс 30%, Томатис 2 курс 15%; интенсив сверх плана','Показано, на сколько поднять чек или сколько месяцев удерживать ребёнка на пакете для 580 и 700 млн']],
+  ['2.5','26.12.2026',['«Итоги 2026 и план 2027» по вводным: 8 специалистов, 2 Томатис, 3 администратора, 10 занятий в день, оклады по полугодиям, без налогов']],
   ['2.4','22.12.2026',['«Итоги 2026 и план 2027»: НДС и налог на прибыль 2026 — только до 15 июля; в плане свои ставки налогов (по умолчанию 0%)','Расходы 2026 по статьям и по месяцам; постоянные расходы плана обновлены по факту январь–октябрь']],
   ['2.3','15.12.2026',['Новая вкладка «Итоги 2026 и план 2027» — отчёт учредителям: факт 2026, ступени 580 и 700 млн в месяц, доли 33/33/33, штат, лиды, консультации, план по месяцам','Кнопка «Скачать отчёт для собственника (PDF)» — файл собирается из актуальных цифр','В меню по умолчанию только «HR и эффективность»; остальные разделы — кнопкой «Показать все разделы»','Услуги отчёта можно добавлять и удалять']],
   ['2.2','02.12.2026',['«Финмодель и KPI»: если цель года записана без нулей (например 8 000 000 вместо 8 000 000 000) или не задана, модель берёт цель из «Цели 33/33/33»']],
@@ -5673,7 +5687,7 @@ TABS.push(['files','Файлы'],['access','Пользователи и дост
 const ai=TABS.findIndex(t=>t[0]==='audit');if(ai>=0)TABS[ai]=['audit','Журнал действий'];
 const g=NAVG[NAVG.length-1];g[0]='Система';g[1]=['ref','files','access','audit'];
 TABS.push(['founders','Итоги 2026 и план 2027']);NAVG.find(x=>x[0]==='HR и эффективность')[1].unshift('founders');
-TABSUB.founders='отчёт учредителям: что было в 2026 и что нужно для 580 и 700 млн в месяц';
+TABSUB.founders='отчёт учредителям: 2026 год по факту, план 2027 и правило 33 / 33 / 33';
 ICO.founders='<path d="M4 17V10M8.5 17V6M13 17v-5M17.5 17V8"/><path d="M3 17.5h16"/>';
 Object.assign(ICO,{files:'<path d="M3.5 6.5a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2z"/><path d="M10.5 9.5v5M8.3 11.7l2.2-2.2 2.2 2.2"/>',
   access:'<circle cx="8" cy="7" r="3"/><path d="M2.5 17c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><rect x="13.5" y="9.5" width="5" height="4" rx="1"/><path d="M14.5 9.5V8a1.5 1.5 0 0 1 3 0v1.5"/>',
